@@ -25,6 +25,16 @@
       "configured": "Configured"
     }
   },
+  "announcement": {
+    "publicBeta": {
+      "regionLabel": "Public beta announcement",
+      "title": "Public beta",
+      "description": "Features may still be unstable. Feedback welcome:",
+      "issue": "Open an Issue",
+      "email": "Email us",
+      "dismiss": "Dismiss announcement"
+    }
+  },
   "nav": {
     "wordmark": "Gloaming",
     "brandHomeAria": "Gloaming home",

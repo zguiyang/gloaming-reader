@@ -25,6 +25,16 @@
       "configured": "已配置"
     }
   },
+  "announcement": {
+    "publicBeta": {
+      "regionLabel": "公测公告",
+      "title": "公测中",
+      "description": "功能仍在完善，可能不稳定，遇到问题欢迎反馈：",
+      "issue": "提交 Issue",
+      "email": "发邮件",
+      "dismiss": "关闭公告"
+    }
+  },
   "nav": {
     "wordmark": "Gloaming",
     "brandHomeAria": "返回 Gloaming 首页",
