@@ -16,3 +16,4 @@ pnpm-lock.yaml
 .cursor/hooks
 next-env.d.ts
 archive/**
+marketing/**
