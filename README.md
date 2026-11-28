@@ -114,4 +114,7 @@ pnpm run build
 
 ## License
 
-See [LICENSE](./LICENSE).
+[PolyForm Noncommercial License 1.0.0](./LICENSE).
+
+- Noncommercial use is free; keep the copyright notice, `Required Notice`, and license text.
+- Commercial use is not allowed under this license — contact `zhaoguiyang18@outlook.com` for authorization.
