@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import {
   formatLibraryApiError,
   libraryQueryKey,
-  personalEpubValidationError,
+  preparePersonalEpubFile,
   reportPersonalEpubUploadResult,
   uploadPersonalEpub,
 } from '@/features/library/library-api';
@@ -25,6 +25,7 @@ export function LibraryEmptyState() {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isInspecting, setIsInspecting] = useState(false);
 
   const uploadMutation = useMutation({
     mutationFn: uploadPersonalEpub,
@@ -35,22 +36,32 @@ export function LibraryEmptyState() {
     onError: (error) => toast.error(formatLibraryApiError(error)),
   });
 
-  function beginUpload(file?: File) {
-    if (!file || uploadMutation.isPending) return;
-    const error = personalEpubValidationError(file);
-    if (error) {
-      toast.error(t(locale, error === 'format' ? 'content.library.invalidEpub' : 'content.library.epubTooLarge'));
-      return;
+  async function beginUpload(file?: File) {
+    if (!file || uploadMutation.isPending || isInspecting) return;
+    setIsInspecting(true);
+    try {
+      const prepared = await preparePersonalEpubFile(file);
+      if (!prepared.ok) {
+        toast.error(
+          t(locale, prepared.error === 'format' ? 'content.library.invalidEpub' : 'content.library.epubTooLarge'),
+        );
+        return;
+      }
+      if (prepared.renamed) {
+        toast.message(t(locale, 'content.library.epubSuffixFixed'));
+      }
+      uploadMutation.mutate(prepared.file);
+    } finally {
+      setIsInspecting(false);
     }
-    uploadMutation.mutate(file);
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    beginUpload(event.currentTarget.files?.[0]);
+    void beginUpload(event.currentTarget.files?.[0]);
     event.currentTarget.value = '';
   }
 
-  const pending = uploadMutation.isPending;
+  const pending = uploadMutation.isPending || isInspecting;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-1 pb-10 pt-2 text-center md:pt-8">
@@ -81,7 +92,7 @@ export function LibraryEmptyState() {
         onDrop={(event) => {
           event.preventDefault();
           setIsDragging(false);
-          beginUpload(event.dataTransfer.files[0]);
+          void beginUpload(event.dataTransfer.files[0]);
         }}
       >
         <span className="mb-4 flex size-11 items-center justify-center rounded-full bg-paper text-primary/80 transition-colors group-hover:bg-brand-soft">
@@ -102,7 +113,7 @@ export function LibraryEmptyState() {
         ref={inputRef}
         className="sr-only"
         type="file"
-        accept=".epub,application/epub+zip"
+        accept=".epub,application/epub+zip,application/zip,*/*"
         aria-label={t(locale, 'content.library.dropzoneAria')}
         disabled={pending}
         onChange={onFileChange}

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { hasZipLocalFileHeader } from '@/shared/works';
+
 import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
@@ -14,8 +16,17 @@ export type UploadSpec = {
   /** Case-insensitive MIME whitelist. Empty string (browser unknown type) is always allowed. */
   allowedMimeTypes: string[];
   maxBytes: number;
-  /** Optional content-level check — returns an error message when invalid. */
+  /**
+   * Optional content-level check — returns an i18n error code when invalid.
+   * When set, uploads with a missing/wrong extension may still pass if content is valid
+   * (`allowContentExtensionFallback`, default true).
+   */
   validateContent?: (body: Buffer) => string | null;
+  /**
+   * When true (default) and `validateContent` is set, a missing/wrong extension is
+   * tolerated if content validation passes. Callers should normalize the filename.
+   */
+  allowContentExtensionFallback?: boolean;
   /** Content-addressed key strategy, e.g. `hash => \`epub/${hash}.epub\``. */
   keyBuilder: (contentHash: string) => string;
 };
@@ -30,8 +41,8 @@ export function hashFileContent(body: Buffer): string {
 }
 
 /** ZIP magic bytes — EPUB files are zip archives. */
-export function isZipFile(body: Buffer): boolean {
-  return body.length >= 4 && body[0] === 0x50 && body[1] === 0x4b && body[2] === 0x03 && body[3] === 0x04;
+export function isZipFile(body: Buffer | Uint8Array): boolean {
+  return hasZipLocalFileHeader(body instanceof Buffer ? body : new Uint8Array(body));
 }
 
 export function isValidContentHash(hash: string): boolean {
@@ -41,11 +52,16 @@ export function isValidContentHash(hash: string): boolean {
 /** Validate a file against the spec without touching storage. Throws AppError on failure. */
 export function validateUploadInput(input: { fileName: string; body: Buffer; contentType: string; spec: UploadSpec }): {
   mimeType: string;
+  /** True when the extension was wrong/missing but content validation passed. */
+  extensionNormalized: boolean;
 } {
   const { fileName, body, contentType, spec } = input;
 
   const extension = fileExtension(fileName);
-  if (!extension || !spec.allowedExtensions.includes(extension)) {
+  const extensionOk = Boolean(extension && spec.allowedExtensions.includes(extension));
+  const allowContentFallback = spec.allowContentExtensionFallback !== false && Boolean(spec.validateContent);
+
+  if (!extensionOk && !allowContentFallback) {
     const labels = spec.allowedExtensions.map((ext) => `.${ext}`).join(' / ');
     throw new AppError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.UPLOAD.UNSUPPORTED_FORMAT, { formats: labels });
   }
@@ -61,11 +77,19 @@ export function validateUploadInput(input: { fileName: string; body: Buffer; con
   }
 
   if (spec.validateContent) {
-    const message = spec.validateContent(body);
-    if (message) {
-      throw new AppError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.UPLOAD.CONTENT_INVALID, { reason: message });
+    const contentErrorCode = spec.validateContent(body);
+    if (contentErrorCode) {
+      throw new AppError(HTTP_STATUS.BAD_REQUEST, contentErrorCode);
     }
+  } else if (!extensionOk) {
+    const labels = spec.allowedExtensions.map((ext) => `.${ext}`).join(' / ');
+    throw new AppError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.UPLOAD.UNSUPPORTED_FORMAT, { formats: labels });
   }
 
-  return { mimeType: normalizedType || 'application/octet-stream' };
+  if (!extensionOk && allowContentFallback) {
+    // Content passed; extension was wrong/missing — caller should rewrite the name.
+    return { mimeType: normalizedType || 'application/octet-stream', extensionNormalized: true };
+  }
+
+  return { mimeType: normalizedType || 'application/octet-stream', extensionNormalized: false };
 }

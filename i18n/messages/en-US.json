@@ -887,8 +887,8 @@
       "dropzoneTitle": "Drop an EPUB here",
       "dropzoneChoose": "or choose a file",
       "dropzoneLimit": "EPUB only · Up to {size}",
-      "fileReady": "{size} · File format looks good",
-      "invalidEpub": "Choose an EPUB file.",
+      "fileReady": "{size} · File selected",
+      "invalidEpub": "Only EPUB is supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
       "epubTooLarge": "The EPUB must be 50 MB or smaller.",
       "processing": "Arranging your book…",
       "indeterminateProgress": "In progress",
@@ -961,7 +961,9 @@
       "statusNotStarted": "Not started",
       "statusReadProgress": "{ratio}% read",
       "viewBookDetail": "View details",
-      "aiTagBadge": "AI"
+      "aiTagBadge": "AI",
+      "fileReadyRenamed": "{size} · Detected as EPUB; .epub suffix added",
+      "epubSuffixFixed": "Added .epub from file contents"
     },
     "history": {
       "title": "Reading history",
@@ -1213,10 +1215,11 @@
         "fileRequired": "Please select an EPUB file to upload",
         "fileNameRequired": "Please provide a file name",
         "invalidHash": "Invalid file hash",
-        "unsupportedFormat": "Only {formats} files are supported",
+        "unsupportedFormat": "Only {formats} is supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
         "unsupportedMime": "Unsupported file type",
         "contentInvalid": "{reason}",
-        "epubOnly": "Only .epub files are supported"
+        "epubOnly": "Only EPUB books are supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
+        "epubNotZip": "This file is not a valid EPUB (ZIP container with an EPUB mimetype). Re-download a complete file and try again."
       },
       "work": {
         "uploadEpubFailed": "Failed to upload book",

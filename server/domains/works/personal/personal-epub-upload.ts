@@ -92,11 +92,9 @@ export async function createPersonalEpubWork(input: {
   body: Buffer;
   contentType: string;
 }): Promise<PersonalEpubUploadResult> {
-  const fileName = sanitizeEpubFileName(input.fileName);
+  const fileName = sanitizeEpubFileName(input.fileName || 'upload.epub');
   if (!fileName) {
-    throw new ValidationFailedError([
-      { path: 'file', message: '请选择要上传的 EPUB 文件', code: ERROR_CODES.UPLOAD.FILE_REQUIRED },
-    ]);
+    throw new ValidationFailedError([{ path: 'file', code: ERROR_CODES.UPLOAD.FILE_REQUIRED }]);
   }
   const source = await storeEpubSource({ fileName, body: input.body, contentType: input.contentType });
   if (!source) throw new AppError(500, ERROR_CODES.WORK.UPLOAD_EPUB_FAILED);

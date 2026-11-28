@@ -887,8 +887,8 @@
       "dropzoneTitle": "将 EPUB 拖到这里",
       "dropzoneChoose": "或点击选择文件",
       "dropzoneLimit": "支持 EPUB · 最大 {size}",
-      "fileReady": "{size} · 文件格式正确",
-      "invalidEpub": "请选择 EPUB 文件",
+      "fileReady": "{size} · 已选择文件",
+      "invalidEpub": "仅支持 EPUB。请确认文件已完整下载；若缺少 .epub 后缀可手动补上，或换用来源后重试。",
       "epubTooLarge": "EPUB 文件不能超过 50 MB",
       "processing": "正在整理书籍…",
       "indeterminateProgress": "处理中",
@@ -961,7 +961,9 @@
       "statusNotStarted": "未开始",
       "statusReadProgress": "已读 {ratio}%",
       "viewBookDetail": "查看详情",
-      "aiTagBadge": "AI 生成"
+      "aiTagBadge": "AI 生成",
+      "fileReadyRenamed": "{size} · 已识别为 EPUB 并补全后缀",
+      "epubSuffixFixed": "已根据文件内容补全 .epub 后缀"
     },
     "history": {
       "title": "阅读历史",
@@ -1216,10 +1218,11 @@
         "fileRequired": "请选择要上传的 EPUB 文件",
         "fileNameRequired": "请提供文件名",
         "invalidHash": "文件哈希无效",
-        "unsupportedFormat": "仅支持 {formats} 格式文件",
+        "unsupportedFormat": "仅支持 {formats}。请确认文件已完整下载；若缺少后缀可补上 .epub，或换用来源后重试。",
         "unsupportedMime": "文件类型不受支持",
         "contentInvalid": "{reason}",
-        "epubOnly": "仅支持 .epub 格式文件"
+        "epubOnly": "仅支持 EPUB 电子书。请确认文件已完整下载；若缺少 .epub 后缀可手动补上，或换用来源后重试。",
+        "epubNotZip": "文件内容不是有效的 EPUB（需为含 mimetype 的 ZIP 容器）。请重新下载完整文件后再试。"
       },
       "work": {
         "uploadEpubFailed": "上传书籍失败",

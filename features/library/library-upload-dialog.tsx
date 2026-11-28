@@ -14,9 +14,10 @@ import { Spinner } from '@/components/ui/spinner';
 import {
   formatLibraryApiError,
   libraryQueryKey,
-  personalEpubValidationError,
+  preparePersonalEpubFile,
   reportPersonalEpubUploadResult,
   uploadPersonalEpub,
+  type PersonalEpubClientError,
 } from '@/features/library/library-api';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
@@ -38,7 +39,9 @@ export function LibraryUploadDialog({ open, onOpenChange }: LibraryUploadDialogP
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [validationError, setValidationError] = useState<'format' | 'size' | null>(null);
+  const [renamed, setRenamed] = useState(false);
+  const [validationError, setValidationError] = useState<PersonalEpubClientError | null>(null);
+  const [isInspecting, setIsInspecting] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const uploadMutation = useMutation({
     mutationFn: uploadPersonalEpub,
@@ -46,33 +49,50 @@ export function LibraryUploadDialog({ open, onOpenChange }: LibraryUploadDialogP
       reportPersonalEpubUploadResult(result, locale);
       await queryClient.invalidateQueries({ queryKey: libraryQueryKey.all });
       setFile(null);
+      setRenamed(false);
       setValidationError(null);
       onOpenChange(false);
     },
     onError: (error) => toast.error(formatLibraryApiError(error)),
   });
 
-  function selectFile(nextFile?: File) {
+  async function selectFile(nextFile?: File) {
     if (!nextFile) return;
-    setFile(nextFile);
-    setValidationError(personalEpubValidationError(nextFile));
+    setIsInspecting(true);
+    setValidationError(null);
+    setRenamed(false);
+    try {
+      const prepared = await preparePersonalEpubFile(nextFile);
+      if (!prepared.ok) {
+        setFile(nextFile);
+        setValidationError(prepared.error);
+        return;
+      }
+      setFile(prepared.file);
+      setRenamed(prepared.renamed);
+      if (prepared.renamed) {
+        toast.message(t(locale, 'content.library.epubSuffixFixed'));
+      }
+    } finally {
+      setIsInspecting(false);
+    }
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
-    selectFile(event.currentTarget.files?.[0]);
+    void selectFile(event.currentTarget.files?.[0]);
     event.currentTarget.value = '';
   }
 
   function upload() {
-    if (!file) return;
-    const error = personalEpubValidationError(file);
-    setValidationError(error);
-    if (!error) uploadMutation.mutate(file);
+    if (!file || validationError) return;
+    uploadMutation.mutate(file);
   }
 
   const validationMessage = validationError
     ? t(locale, validationError === 'format' ? 'content.library.invalidEpub' : 'content.library.epubTooLarge')
     : null;
+
+  const busy = isInspecting || uploadMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -119,7 +139,7 @@ export function LibraryUploadDialog({ open, onOpenChange }: LibraryUploadDialogP
             onDrop={(event) => {
               event.preventDefault();
               setIsDragging(false);
-              selectFile(event.dataTransfer.files[0]);
+              void selectFile(event.dataTransfer.files[0]);
             }}
             aria-label={t(locale, 'content.library.dropzoneAria')}
           >
@@ -134,7 +154,7 @@ export function LibraryUploadDialog({ open, onOpenChange }: LibraryUploadDialogP
             ref={inputRef}
             className="sr-only"
             type="file"
-            accept=".epub,application/epub+zip"
+            accept=".epub,application/epub+zip,application/zip,*/*"
             aria-label={t(locale, 'content.library.dropzoneAria')}
             onChange={onFileChange}
           />
@@ -147,14 +167,20 @@ export function LibraryUploadDialog({ open, onOpenChange }: LibraryUploadDialogP
                 </p>
                 <p className={cn('mt-0.5 text-xs', validationMessage ? 'text-destructive' : 'text-muted-foreground')}>
                   {validationMessage ??
-                    t(locale, 'content.library.fileReady', { size: formatFileSize(file.size, locale) })}
+                    t(locale, renamed ? 'content.library.fileReadyRenamed' : 'content.library.fileReady', {
+                      size: formatFileSize(file.size, locale),
+                    })}
                 </p>
               </div>
-              {!uploadMutation.isPending ? (
+              {!busy ? (
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => setFile(null)}
+                  onClick={() => {
+                    setFile(null);
+                    setRenamed(false);
+                    setValidationError(null);
+                  }}
                   aria-label={t(locale, 'common.close')}
                 >
                   <XIcon aria-hidden />
@@ -164,15 +190,13 @@ export function LibraryUploadDialog({ open, onOpenChange }: LibraryUploadDialogP
           ) : null}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <DialogClose
-              render={<Button variant="ghost" className="sm:min-w-24" disabled={uploadMutation.isPending} />}
-            >
+            <DialogClose render={<Button variant="ghost" className="sm:min-w-24" disabled={busy} />}>
               {t(locale, 'common.close')}
             </DialogClose>
             <Button
               type="button"
               className="sm:min-w-32"
-              disabled={!file || Boolean(validationError) || uploadMutation.isPending}
+              disabled={!file || Boolean(validationError) || busy}
               onClick={upload}
             >
               {uploadMutation.isPending ? <Spinner aria-hidden /> : null}
