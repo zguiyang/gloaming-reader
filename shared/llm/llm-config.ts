@@ -127,6 +127,7 @@ export const llmModelSchema = z.object({
   temperature: z.number().nullable(),
   maxTokens: z.number().int().nullable(),
   isEnabled: z.boolean(),
+  isDefault: z.boolean(),
   sortOrder: z.number().int(),
   createdAt: z.union([z.string(), z.date()]),
   updatedAt: z.union([z.string(), z.date()]),
@@ -143,6 +144,7 @@ export const createLlmModelBodySchema = z.object({
   temperature: z.number().min(0).max(2).nullable().optional(),
   maxTokens: z.number().int().positive().max(1_000_000).nullable().optional(),
   isEnabled: z.boolean().optional().default(true),
+  isDefault: z.boolean().optional().default(false),
   sortOrder: z.number().int().min(0).max(10_000).optional().default(0),
 });
 
@@ -157,6 +159,7 @@ export const updateLlmModelBodySchema = z
     temperature: z.number().min(0).max(2).nullable().optional(),
     maxTokens: z.number().int().positive().max(1_000_000).nullable().optional(),
     isEnabled: z.boolean().optional(),
+    isDefault: z.boolean().optional(),
     sortOrder: z.number().int().min(0).max(10_000).optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'api.errors.llm.fieldsRequired' });

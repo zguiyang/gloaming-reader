@@ -1,4 +1,5 @@
 import { type AiPurpose, settingKeyForPurpose } from '@/server/domains/ai/purposes';
+import { resolveInstanceDefaultModelId } from '@/server/domains/llm/config/defaults';
 import {
   assertModelAccessibleForActor,
   resolveScopedAppSettingValue,
@@ -28,10 +29,19 @@ export async function resolveModelRowId(options: {
     options.providerScope === 'user-only' && options.userId
       ? await resolveUserOwnedAppSettingValue(key, options.userId)
       : await resolveScopedAppSettingValue(key, actor);
-  if (!value) {
-    const label = purpose === 'assist' ? 'Assist' : purpose === 'translate' ? 'Translate' : 'AI';
-    throw new AppError(HTTP_STATUS.SERVICE_UNAVAILABLE, ERROR_CODES.AI.MODEL_NOT_CONFIGURED, { label });
+  if (value) {
+    return value;
   }
 
-  return value;
+  // When purpose bindings are unset, use the earliest provider-marked default.
+  if (options.providerScope !== 'user-only') {
+    const providerDefault = await resolveInstanceDefaultModelId();
+    if (providerDefault) {
+      return providerDefault;
+    }
+  }
+
+  throw new AppError(HTTP_STATUS.SERVICE_UNAVAILABLE, ERROR_CODES.AI.MODEL_NOT_CONFIGURED, {
+    purpose,
+  });
 }

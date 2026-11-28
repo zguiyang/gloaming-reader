@@ -33,6 +33,7 @@ export type ModelFormValues = {
   maxTokens: string;
   contextLength: string;
   isEnabled: boolean;
+  isDefault: boolean;
   sortOrder: string;
 };
 
@@ -55,6 +56,7 @@ function emptyValues(apiFamily: LlmApiFamily): ModelFormValues {
     maxTokens: '2048',
     contextLength: '',
     isEnabled: true,
+    isDefault: false,
     sortOrder: '0',
   };
 }
@@ -68,6 +70,7 @@ function fromModel(model: LlmModel): ModelFormValues {
     maxTokens: model.maxTokens != null ? String(model.maxTokens) : '',
     contextLength: model.contextLength != null ? String(model.contextLength) : '',
     isEnabled: model.isEnabled,
+    isDefault: model.isDefault,
     sortOrder: String(model.sortOrder),
   };
 }
@@ -319,7 +322,23 @@ export function AiModelForm({ formId, provider, model, onSubmit, onCancel, pendi
           <Switch
             id={`${formId}-enabled`}
             checked={values.isEnabled}
-            onCheckedChange={(checked) => setValues((p) => ({ ...p, isEnabled: checked }))}
+            onCheckedChange={(checked) =>
+              setValues((p) => ({
+                ...p,
+                isEnabled: checked,
+                isDefault: checked ? p.isDefault : false,
+              }))
+            }
+          />
+        </Field>
+
+        <Field orientation="horizontal" className="items-center justify-between">
+          <FieldLabel htmlFor={`${formId}-default`}>{t(locale, 'admin.ai.model.providerDefault')}</FieldLabel>
+          <Switch
+            id={`${formId}-default`}
+            checked={values.isDefault}
+            disabled={!values.isEnabled}
+            onCheckedChange={(checked) => setValues((p) => ({ ...p, isDefault: checked }))}
           />
         </Field>
       </FieldGroup>

@@ -52,7 +52,7 @@ export async function resolveScopedAppSettingValue(
   return null;
 }
 
-async function isUsableLlmConfiguration(modelId: string, actor: ProviderRuntimeActor): Promise<boolean> {
+export async function isUsableLlmConfiguration(modelId: string, actor: ProviderRuntimeActor): Promise<boolean> {
   const rows = await db
     .select({
       ownerUserId: llmProviderTable.ownerUserId,

@@ -464,7 +464,9 @@
           "enabled": "Enabled",
           "disabled": "Disabled",
           "editAria": "Edit {label}",
-          "deleteAria": "Delete {label}"
+          "deleteAria": "Delete {label}",
+          "default": "Default",
+          "defaultBadge": "Default"
         },
         "listTitle": "Providers",
         "testConnectivity": "Test connectivity",
@@ -492,7 +494,8 @@
           "wireVariantInvalid": "Select a valid API mode",
           "temperatureRange": "Temperature must be between 0 and 2",
           "maxTokensPositive": "maxTokens must be a positive integer"
-        }
+        },
+        "providerDefault": "Provider default"
       },
       "protocol": {
         "family": {

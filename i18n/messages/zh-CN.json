@@ -464,7 +464,9 @@
           "enabled": "启用",
           "disabled": "停用",
           "editAria": "编辑 {label}",
-          "deleteAria": "删除 {label}"
+          "deleteAria": "删除 {label}",
+          "default": "默认",
+          "defaultBadge": "默认"
         },
         "listTitle": "服务商",
         "testConnectivity": "测试连通",
@@ -492,7 +494,8 @@
           "wireVariantInvalid": "请选择有效的 API 模式",
           "temperatureRange": "温度需在 0-2 之间",
           "maxTokensPositive": "maxTokens 需为正整数"
-        }
+        },
+        "providerDefault": "设为该提供商默认"
       },
       "protocol": {
         "family": {

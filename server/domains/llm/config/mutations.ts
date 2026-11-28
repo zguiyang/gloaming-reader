@@ -147,24 +147,35 @@ export async function createModelRecord(providerRow: ProviderRow, body: CreateLl
     throw new AppError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.LLM.WIRE_VARIANT_INVALID);
   }
 
+  const wantDefault = Boolean(body.isDefault) && body.isEnabled !== false;
   const id = randomUUID();
   try {
-    const [row] = await db
-      .insert(llmModelTable)
-      .values({
-        id,
-        providerId: body.providerId,
-        modelId: body.modelId,
-        label: body.label,
-        wireVariant,
-        contextLength: body.contextLength ?? null,
-        temperature: body.temperature ?? null,
-        maxTokens: body.maxTokens ?? null,
-        isEnabled: body.isEnabled,
-        sortOrder: body.sortOrder,
-      })
-      .returning();
-    if (!row) throw new Error(`LLM model insert produced no row for ${body.modelId}`);
+    const row = await db.transaction(async (tx) => {
+      if (wantDefault) {
+        await tx
+          .update(llmModelTable)
+          .set({ isDefault: false })
+          .where(and(eq(llmModelTable.providerId, body.providerId), eq(llmModelTable.isDefault, true)));
+      }
+      const [inserted] = await tx
+        .insert(llmModelTable)
+        .values({
+          id,
+          providerId: body.providerId,
+          modelId: body.modelId,
+          label: body.label,
+          wireVariant,
+          contextLength: body.contextLength ?? null,
+          temperature: body.temperature ?? null,
+          maxTokens: body.maxTokens ?? null,
+          isEnabled: body.isEnabled,
+          isDefault: wantDefault,
+          sortOrder: body.sortOrder,
+        })
+        .returning();
+      if (!inserted) throw new Error(`LLM model insert produced no row for ${body.modelId}`);
+      return inserted;
+    });
     return toModelView(row);
   } catch (error) {
     // A duplicate (provider, model) is a 409, not an unhandled unique_violation 500.
@@ -179,6 +190,7 @@ export async function updateModelRecord(
   id: string,
   apiFamily: LlmApiFamily,
   body: UpdateLlmModelBody,
+  providerId: string,
 ): Promise<LlmModel> {
   const patch: Partial<typeof llmModelTable.$inferInsert> = {};
   if (body.modelId !== undefined) {
@@ -206,16 +218,34 @@ export async function updateModelRecord(
   }
   if (body.isEnabled !== undefined) {
     patch.isEnabled = body.isEnabled;
+    // Disabling a model clears its provider-default mark.
+    if (body.isEnabled === false) {
+      patch.isDefault = false;
+    }
+  }
+  if (body.isDefault !== undefined && body.isEnabled !== false) {
+    patch.isDefault = body.isDefault;
   }
   if (body.sortOrder !== undefined) {
     patch.sortOrder = body.sortOrder;
   }
 
+  const wantDefault = patch.isDefault === true;
+
   try {
-    const [row] = await db.update(llmModelTable).set(patch).where(eq(llmModelTable.id, id)).returning();
-    // The row can be deleted between the ownership check and this update;
-    // `row!` would throw a TypeError that surfaces as a 500 instead of a 404.
-    if (!row) throw new NotFoundError(ERROR_CODES.NOT_FOUND.LLM_MODEL);
+    const row = await db.transaction(async (tx) => {
+      if (wantDefault) {
+        await tx
+          .update(llmModelTable)
+          .set({ isDefault: false })
+          .where(and(eq(llmModelTable.providerId, providerId), eq(llmModelTable.isDefault, true)));
+      }
+      const [updated] = await tx.update(llmModelTable).set(patch).where(eq(llmModelTable.id, id)).returning();
+      // The row can be deleted between the ownership check and this update;
+      // `row!` would throw a TypeError that surfaces as a 500 instead of a 404.
+      if (!updated) throw new NotFoundError(ERROR_CODES.NOT_FOUND.LLM_MODEL);
+      return updated;
+    });
     return toModelView(row);
   } catch (error) {
     if (isUniqueViolation(error)) {

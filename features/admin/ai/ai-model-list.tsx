@@ -39,6 +39,7 @@ export function AiModelList({ provider, models, onEdit, onDelete }: AiModelListP
               <TableHead>{t(locale, 'admin.ai.provider.modelList.modelId')}</TableHead>
               <TableHead>{t(locale, 'admin.ai.provider.modelList.apiMode')}</TableHead>
               <TableHead>{t(locale, 'admin.ai.provider.modelList.status')}</TableHead>
+              <TableHead>{t(locale, 'admin.ai.provider.modelList.default')}</TableHead>
               <TableHead className="text-right">{t(locale, 'admin.content.common.actions')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -58,6 +59,13 @@ export function AiModelList({ provider, models, onEdit, onDelete }: AiModelListP
                       ? t(locale, 'admin.ai.provider.modelList.enabled')
                       : t(locale, 'admin.ai.provider.modelList.disabled')}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                  {model.isDefault ? (
+                    <Badge variant="secondary">{t(locale, 'admin.ai.provider.modelList.defaultBadge')}</Badge>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
@@ -103,6 +111,9 @@ export function AiModelList({ provider, models, onEdit, onDelete }: AiModelListP
                       ? t(locale, 'admin.ai.provider.modelList.enabled')
                       : t(locale, 'admin.ai.provider.modelList.disabled')}
                   </Badge>
+                  {model.isDefault ? (
+                    <Badge variant="secondary">{t(locale, 'admin.ai.provider.modelList.defaultBadge')}</Badge>
+                  ) : null}
                   {!familyDef.runtimeImplemented ? (
                     <Badge variant="outline" className="text-xs font-normal">
                       {t(locale, 'admin.ai.provider.runtimeNotSupported')}

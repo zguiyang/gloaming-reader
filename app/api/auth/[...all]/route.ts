@@ -1,5 +1,6 @@
 import { toNextJsHandler } from 'better-auth/next-js';
 
+import '@/server/application/register-runtime-hooks';
 import { auth } from '@/server/infra/auth/auth';
 
 /**

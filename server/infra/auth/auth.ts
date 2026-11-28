@@ -8,6 +8,7 @@ import { AUTH_PASSWORD_POLICY, AUTH_USER_ROLE, AUTH_USERNAME_POLICY, isValidUser
 import { bindAuthDatabaseForAdapter, resolveRoleForNewUser } from '@/server/infra/auth/bootstrap';
 import { buildVerificationUrl, logDevAuthLink, sendAuthMail } from '@/server/infra/auth/mail';
 import { authSecondaryStorage } from '@/server/infra/auth/secondary-storage';
+import { runUserCreateAfterHooks } from '@/server/infra/auth/user-create-hooks';
 import { env } from '@/server/infra/config/env';
 import { db } from '@/server/infra/db';
 
@@ -165,6 +166,9 @@ export const auth = betterAuth({
               role,
             },
           };
+        },
+        after: async (user) => {
+          await runUserCreateAfterHooks(user);
         },
       },
     },

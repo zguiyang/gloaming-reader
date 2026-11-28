@@ -157,6 +157,7 @@ export function AiConfigPage() {
         maxTokens,
         contextLength,
         isEnabled: values.isEnabled,
+        isDefault: values.isDefault,
         sortOrder,
       });
     },
@@ -184,6 +185,7 @@ export function AiConfigPage() {
         maxTokens,
         contextLength,
         isEnabled: values.isEnabled,
+        isDefault: values.isDefault,
         sortOrder,
       });
     },

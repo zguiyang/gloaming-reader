@@ -420,6 +420,8 @@ export const llmModel = pgTable(
     temperature: doublePrecision('temperature'),
     maxTokens: integer('max_tokens'),
     isEnabled: boolean('is_enabled').default(true).notNull(),
+    /** At most one default model per provider (enforced by partial unique index). */
+    isDefault: boolean('is_default').default(false).notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
@@ -430,6 +432,9 @@ export const llmModel = pgTable(
   (table) => [
     unique('llm_model_provider_model_uidx').on(table.providerId, table.modelId),
     index('llm_model_provider_idx').on(table.providerId),
+    uniqueIndex('llm_model_provider_default_uidx')
+      .on(table.providerId)
+      .where(sql`${table.isDefault} = true`),
   ],
 );
 
