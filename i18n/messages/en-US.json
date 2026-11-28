@@ -461,12 +461,12 @@
           "modelId": "Model ID",
           "apiMode": "API mode",
           "status": "Status",
+          "default": "Default",
+          "defaultBadge": "Default",
           "enabled": "Enabled",
           "disabled": "Disabled",
           "editAria": "Edit {label}",
-          "deleteAria": "Delete {label}",
-          "default": "Default",
-          "defaultBadge": "Default"
+          "deleteAria": "Delete {label}"
         },
         "listTitle": "Providers",
         "testConnectivity": "Test connectivity",
@@ -486,6 +486,7 @@
         "temperature": "Temperature",
         "maxTokens": "Max tokens",
         "callable": "Enabled model",
+        "providerDefault": "Provider default",
         "saveModel": "Save model",
         "addModel": "Add model",
         "validation": {
@@ -494,8 +495,7 @@
           "wireVariantInvalid": "Select a valid API mode",
           "temperatureRange": "Temperature must be between 0 and 2",
           "maxTokensPositive": "maxTokens must be a positive integer"
-        },
-        "providerDefault": "Provider default"
+        }
       },
       "protocol": {
         "family": {
@@ -888,6 +888,8 @@
       "dropzoneChoose": "or choose a file",
       "dropzoneLimit": "EPUB only · Up to {size}",
       "fileReady": "{size} · File selected",
+      "fileReadyRenamed": "{size} · Detected as EPUB; .epub suffix added",
+      "epubSuffixFixed": "Added .epub from file contents",
       "invalidEpub": "Only EPUB is supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
       "epubTooLarge": "The EPUB must be 50 MB or smaller.",
       "processing": "Arranging your book…",
@@ -921,7 +923,7 @@
       "tagTranslationsMissing": "Translations missing",
       "tagTranslationsComplete": "Translations completed",
       "completeTagTranslations": "Complete names",
-      "tagTranslationProviderUnavailable": "Translations are incomplete. Configure an available AI provider to complete them.",
+      "tagTranslationProviderUnavailable": "Translations are incomplete. Open Reading settings to configure an AI model, or ask an admin if none are listed.",
       "tagRenamed": "Tag renamed",
       "tagDeleted": "Tag deleted",
       "noTags": "No tags yet",
@@ -961,9 +963,7 @@
       "statusNotStarted": "Not started",
       "statusReadProgress": "{ratio}% read",
       "viewBookDetail": "View details",
-      "aiTagBadge": "AI",
-      "fileReadyRenamed": "{size} · Detected as EPUB; .epub suffix added",
-      "epubSuffixFixed": "Added .epub from file contents"
+      "aiTagBadge": "AI"
     },
     "history": {
       "title": "Reading history",
@@ -1092,6 +1092,9 @@
         "stateRefreshed": "Reading progress synced. Continue from the current chapter.",
         "loginForBilingual": "Sign in to use bilingual view",
         "sessionExpired": "Session expired — please sign in again"
+      },
+      "ai": {
+        "openSettings": "Open Reading settings"
       },
       "link": {
         "unavailable": "Cannot open this link; the target content is not included"
@@ -1235,7 +1238,7 @@
       },
       "ai": {
         "unavailable": "AI unavailable",
-        "modelNotConfigured": "{label} model not configured"
+        "modelNotConfigured": "AI model not configured. Open Reading settings to choose a model."
       },
       "llm": {
         "familyNotImplemented": "LLM API family \"{apiFamily}\" is registered but runtime support is not implemented.",

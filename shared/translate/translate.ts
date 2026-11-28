@@ -55,6 +55,7 @@ export type TranslateSseDone = z.infer<typeof translateSseDoneSchema>;
 
 export const translateSseErrorSchema = z.object({
   error: z.string(),
+  code: z.string().optional(),
 });
 
 export type TranslateSseError = z.infer<typeof translateSseErrorSchema>;

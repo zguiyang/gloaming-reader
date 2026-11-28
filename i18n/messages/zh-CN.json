@@ -461,12 +461,12 @@
           "modelId": "Model ID",
           "apiMode": "API 模式",
           "status": "状态",
+          "default": "默认",
+          "defaultBadge": "默认",
           "enabled": "启用",
           "disabled": "停用",
           "editAria": "编辑 {label}",
-          "deleteAria": "删除 {label}",
-          "default": "默认",
-          "defaultBadge": "默认"
+          "deleteAria": "删除 {label}"
         },
         "listTitle": "服务商",
         "testConnectivity": "测试连通",
@@ -486,6 +486,7 @@
         "temperature": "温度",
         "maxTokens": "最大 Token 数",
         "callable": "启用模型",
+        "providerDefault": "设为该提供商默认",
         "saveModel": "保存模型",
         "addModel": "添加模型",
         "validation": {
@@ -494,8 +495,7 @@
           "wireVariantInvalid": "请选择有效的 API 模式",
           "temperatureRange": "温度需在 0-2 之间",
           "maxTokensPositive": "maxTokens 需为正整数"
-        },
-        "providerDefault": "设为该提供商默认"
+        }
       },
       "protocol": {
         "family": {
@@ -888,6 +888,8 @@
       "dropzoneChoose": "或点击选择文件",
       "dropzoneLimit": "支持 EPUB · 最大 {size}",
       "fileReady": "{size} · 已选择文件",
+      "fileReadyRenamed": "{size} · 已识别为 EPUB 并补全后缀",
+      "epubSuffixFixed": "已根据文件内容补全 .epub 后缀",
       "invalidEpub": "仅支持 EPUB。请确认文件已完整下载；若缺少 .epub 后缀可手动补上，或换用来源后重试。",
       "epubTooLarge": "EPUB 文件不能超过 50 MB",
       "processing": "正在整理书籍…",
@@ -921,7 +923,7 @@
       "tagTranslationsMissing": "多语言名称未补全",
       "tagTranslationsComplete": "多语言名称已补全",
       "completeTagTranslations": "补全名称",
-      "tagTranslationProviderUnavailable": "多语言名称未补全；请配置可用的 AI Provider。",
+      "tagTranslationProviderUnavailable": "多语言名称未补全。请到阅读设置配置 AI 模型；若列表为空，请联系管理员。",
       "tagRenamed": "标签已重命名",
       "tagDeleted": "标签已删除",
       "noTags": "暂无标签",
@@ -961,9 +963,7 @@
       "statusNotStarted": "未开始",
       "statusReadProgress": "已读 {ratio}%",
       "viewBookDetail": "查看详情",
-      "aiTagBadge": "AI 生成",
-      "fileReadyRenamed": "{size} · 已识别为 EPUB 并补全后缀",
-      "epubSuffixFixed": "已根据文件内容补全 .epub 后缀"
+      "aiTagBadge": "AI 生成"
     },
     "history": {
       "title": "阅读历史",
@@ -1092,6 +1092,9 @@
         "stateRefreshed": "阅读进度已同步，请从当前章节继续",
         "loginForBilingual": "登录后使用双语对照",
         "sessionExpired": "登录已过期，请重新登录"
+      },
+      "ai": {
+        "openSettings": "打开阅读设置"
       },
       "link": {
         "unavailable": "无法跳转到该链接，目标内容未收录"
@@ -1238,7 +1241,7 @@
       },
       "ai": {
         "unavailable": "AI 服务不可用",
-        "modelNotConfigured": "未配置 {label} 模型"
+        "modelNotConfigured": "尚未配置 AI 模型。请到阅读设置选择模型。"
       },
       "llm": {
         "familyNotImplemented": "LLM API 协议族「{apiFamily}」已注册但运行时尚未实现",
