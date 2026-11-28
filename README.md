@@ -114,9 +114,7 @@ pnpm run build
 
 ## License
 
-Dual-licensed:
+[PolyForm Noncommercial License 1.0.0](./LICENSE).
 
-- **[GPL-3.0-or-later](./LICENSE.GPL-3.0)** — free use when you comply with the GPL (keep copyright and license notices; share source for distributed modifications). Intended for non-commercial use and GPL-compatible open projects.
-- **[Commercial License](./LICENSE.COMMERCIAL)** — paid option for proprietary / closed-source commercial use without GPL copyleft. Contact: `zhaoguiyang18@outlook.com`.
-
-Summary: [LICENSE](./LICENSE). Do not remove copyright or license notices.
+- Noncommercial use is free; keep the copyright notice, `Required Notice`, and license text.
+- Commercial use is not allowed under this license — contact `zhaoguiyang18@outlook.com` for authorization.
