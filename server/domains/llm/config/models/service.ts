@@ -49,7 +49,7 @@ export async function updateModel(id: string, body: UpdateLlmModelBody): Promise
   if (!existing[0]) {
     throw new NotFoundError(ERROR_CODES.NOT_FOUND.LLM_MODEL);
   }
-  return updateModelRecord(id, parseApiFamily(existing[0].apiFamily), body);
+  return updateModelRecord(id, parseApiFamily(existing[0].apiFamily), body, existing[0].model.providerId);
 }
 
 export async function deleteModel(id: string): Promise<void> {

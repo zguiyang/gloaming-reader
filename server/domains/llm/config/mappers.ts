@@ -46,6 +46,7 @@ export function toModelView(row: ModelRow): LlmModel {
     temperature: row.temperature,
     maxTokens: row.maxTokens,
     isEnabled: row.isEnabled,
+    isDefault: row.isDefault,
     sortOrder: row.sortOrder,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

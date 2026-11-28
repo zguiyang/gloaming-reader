@@ -12,6 +12,7 @@ import {
   translateSseTitleSchema,
 } from '@/shared/translate';
 
+import { ApiRequestError } from '@/lib/api-request';
 import { parseSseEvent, postSse, readSse, sseMessage, throwSseHttpError } from '@/lib/sse';
 
 export type TranslateStreamHandlers = {
@@ -56,7 +57,11 @@ export async function streamTranslatePart(
     }
     if (chunk.event === TRANSLATE_SSE_EVENT.error) {
       const parsed = parseSseEvent(chunk.data, translateSseErrorSchema);
-      throw new Error(parsed ? parsed.error : sseMessage('content.reader.api.aiUnavailable'));
+      const message = parsed?.error ?? sseMessage('content.reader.api.aiUnavailable');
+      if (parsed?.code) {
+        throw new ApiRequestError({ message, status: 503, code: parsed.code });
+      }
+      throw new Error(message);
     }
     if (chunk.event === TRANSLATE_SSE_EVENT.done) {
       const parsed = parseSseEvent(chunk.data, translateSseDoneSchema);

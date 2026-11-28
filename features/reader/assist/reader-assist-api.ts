@@ -6,6 +6,7 @@ import {
   assistSseErrorSchema,
 } from '@/shared/assist';
 
+import { ApiRequestError } from '@/lib/api-request';
 import { parseSseEvent, postSse, readSse, sseMessage, throwSseHttpError } from '@/lib/sse';
 
 export type AssistStreamHandlers = {
@@ -30,7 +31,11 @@ export async function streamAssistAsk(body: AssistAskBody, handlers: AssistStrea
     }
     if (chunk.event === ASSIST_SSE_EVENT.error) {
       const parsed = parseSseEvent(chunk.data, assistSseErrorSchema);
-      throw new Error(parsed ? parsed.error : sseMessage('content.reader.api.aiUnavailable'));
+      const message = parsed?.error ?? sseMessage('content.reader.api.aiUnavailable');
+      if (parsed?.code) {
+        throw new ApiRequestError({ message, status: 503, code: parsed.code });
+      }
+      throw new Error(message);
     }
     if (chunk.event === ASSIST_SSE_EVENT.done) {
       const parsed = parseSseEvent(chunk.data, assistSseDoneSchema);

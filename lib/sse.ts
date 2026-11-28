@@ -37,15 +37,19 @@ export async function throwSseHttpError(response: Response, fallbackKey: string)
     throw new ApiRequestError({ message: sseMessage('content.reader.api.unauthorized'), status: 401 });
   }
   let message = sseMessage(fallbackKey);
+  let code: string | undefined;
   try {
-    const json = (await response.json()) as { error?: string };
+    const json = (await response.json()) as { error?: string; code?: string };
     if (json.error?.trim()) {
       message = json.error.trim();
+    }
+    if (typeof json.code === 'string' && json.code.trim()) {
+      code = json.code.trim();
     }
   } catch {
     // Non-JSON error body: keep the localized fallback.
   }
-  throw new Error(message);
+  throw new ApiRequestError({ message, status: response.status, code });
 }
 
 /**

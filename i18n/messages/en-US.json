@@ -25,6 +25,16 @@
       "configured": "Configured"
     }
   },
+  "announcement": {
+    "publicBeta": {
+      "regionLabel": "Public beta announcement",
+      "title": "Public beta",
+      "description": "Features may still be unstable. Feedback welcome:",
+      "issue": "Open an Issue",
+      "email": "Email us",
+      "dismiss": "Dismiss announcement"
+    }
+  },
   "nav": {
     "wordmark": "Gloaming",
     "brandHomeAria": "Gloaming home",
@@ -461,6 +471,8 @@
           "modelId": "Model ID",
           "apiMode": "API mode",
           "status": "Status",
+          "default": "Default",
+          "defaultBadge": "Default",
           "enabled": "Enabled",
           "disabled": "Disabled",
           "editAria": "Edit {label}",
@@ -484,6 +496,7 @@
         "temperature": "Temperature",
         "maxTokens": "Max tokens",
         "callable": "Enabled model",
+        "providerDefault": "Provider default",
         "saveModel": "Save model",
         "addModel": "Add model",
         "validation": {
@@ -884,8 +897,10 @@
       "dropzoneTitle": "Drop an EPUB here",
       "dropzoneChoose": "or choose a file",
       "dropzoneLimit": "EPUB only · Up to {size}",
-      "fileReady": "{size} · File format looks good",
-      "invalidEpub": "Choose an EPUB file.",
+      "fileReady": "{size} · File selected",
+      "fileReadyRenamed": "{size} · Detected as EPUB; .epub suffix added",
+      "epubSuffixFixed": "Added .epub from file contents",
+      "invalidEpub": "Only EPUB is supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
       "epubTooLarge": "The EPUB must be 50 MB or smaller.",
       "processing": "Arranging your book…",
       "indeterminateProgress": "In progress",
@@ -918,7 +933,7 @@
       "tagTranslationsMissing": "Translations missing",
       "tagTranslationsComplete": "Translations completed",
       "completeTagTranslations": "Complete names",
-      "tagTranslationProviderUnavailable": "Translations are incomplete. Configure an available AI provider to complete them.",
+      "tagTranslationProviderUnavailable": "Translations are incomplete. Open Reading settings to configure an AI model, or ask an admin if none are listed.",
       "tagRenamed": "Tag renamed",
       "tagDeleted": "Tag deleted",
       "noTags": "No tags yet",
@@ -1088,6 +1103,9 @@
         "loginForBilingual": "Sign in to use bilingual view",
         "sessionExpired": "Session expired — please sign in again"
       },
+      "ai": {
+        "openSettings": "Open Reading settings"
+      },
       "link": {
         "unavailable": "Cannot open this link; the target content is not included"
       },
@@ -1210,10 +1228,11 @@
         "fileRequired": "Please select an EPUB file to upload",
         "fileNameRequired": "Please provide a file name",
         "invalidHash": "Invalid file hash",
-        "unsupportedFormat": "Only {formats} files are supported",
+        "unsupportedFormat": "Only {formats} is supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
         "unsupportedMime": "Unsupported file type",
         "contentInvalid": "{reason}",
-        "epubOnly": "Only .epub files are supported"
+        "epubOnly": "Only EPUB books are supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
+        "epubNotZip": "This file is not a valid EPUB (ZIP container with an EPUB mimetype). Re-download a complete file and try again."
       },
       "work": {
         "uploadEpubFailed": "Failed to upload book",
@@ -1229,7 +1248,7 @@
       },
       "ai": {
         "unavailable": "AI unavailable",
-        "modelNotConfigured": "{label} model not configured"
+        "modelNotConfigured": "AI model not configured. Open Reading settings to choose a model."
       },
       "llm": {
         "familyNotImplemented": "LLM API family \"{apiFamily}\" is registered but runtime support is not implemented.",

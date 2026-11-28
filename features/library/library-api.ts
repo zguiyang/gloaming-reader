@@ -13,7 +13,11 @@ import {
 } from '@/shared/library';
 import { userTagTranslationsResultSchema } from '@/shared/library';
 import {
+  EPUB_SNIFF_WINDOW_BYTES,
   EPUB_UPLOAD_MAX_BYTES,
+  ensureEpubFileName,
+  hasEpubExtension,
+  looksLikeEpubContainer,
   personalWorkDeleteResultSchema,
   type PersonalWorkUpdate,
   type PersonalWorkUpdateResult,
@@ -177,14 +181,31 @@ export async function unassignUserTag(workId: string, tagId: string): Promise<vo
   });
 }
 
-export function personalEpubValidationError(file: Pick<File, 'name' | 'size'>): 'format' | 'size' | null {
-  if (file.name.split('.').pop()?.toLowerCase() !== 'epub') {
-    return 'format';
-  }
+export type PersonalEpubClientError = 'format' | 'size';
+
+export type PreparedPersonalEpub =
+  { ok: true; file: File; renamed: boolean } | { ok: false; error: PersonalEpubClientError };
+
+export async function preparePersonalEpubFile(file: File): Promise<PreparedPersonalEpub> {
   if (file.size > EPUB_UPLOAD_MAX_BYTES) {
-    return 'size';
+    return { ok: false, error: 'size' };
   }
-  return null;
+
+  const header = new Uint8Array(await file.slice(0, EPUB_SNIFF_WINDOW_BYTES).arrayBuffer());
+  if (!looksLikeEpubContainer(header)) {
+    return { ok: false, error: 'format' };
+  }
+
+  if (hasEpubExtension(file.name)) {
+    return { ok: true, file, renamed: false };
+  }
+
+  const nextName = ensureEpubFileName(file.name || 'upload');
+  const rewritten = new File([file], nextName, {
+    type: 'application/epub+zip',
+    lastModified: file.lastModified,
+  });
+  return { ok: true, file: rewritten, renamed: true };
 }
 
 export async function uploadPersonalEpub(file: File): Promise<PersonalWorkUploadResult> {

@@ -67,6 +67,7 @@ export type AssistSseDone = z.infer<typeof assistSseDoneSchema>;
 
 export const assistSseErrorSchema = z.object({
   error: z.string(),
+  code: z.string().optional(),
 });
 
 export type AssistSseError = z.infer<typeof assistSseErrorSchema>;

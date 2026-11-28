@@ -13,6 +13,13 @@ export type {
   WorkVisibility,
 } from './works.ts';
 export {
+  EPUB_SNIFF_WINDOW_BYTES,
+  ensureEpubFileName,
+  hasEpubExtension,
+  hasZipLocalFileHeader,
+  looksLikeEpubContainer,
+} from './epub-sniff.ts';
+export {
   EPUB_UPLOAD_MAX_BYTES,
   isWorkParseCompleted,
   isWorkReadable,

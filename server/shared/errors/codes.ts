@@ -33,6 +33,7 @@ export const ERROR_CODES = {
     UNSUPPORTED_MIME: 'api.errors.upload.unsupportedMime',
     CONTENT_INVALID: 'api.errors.upload.contentInvalid',
     EPUB_ONLY: 'api.errors.upload.epubOnly',
+    EPUB_NOT_ZIP: 'api.errors.upload.epubNotZip',
   },
 
   WORK: {

@@ -2,12 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { contentAsset as contentAssetTable, readingWork as readingWorkTable } from '@/server/db';
 import type { WorkProcessingStatus, WorkVisibility } from '@/shared/works';
-import { EPUB_UPLOAD_MAX_BYTES } from '@/shared/works';
+import { ensureEpubFileName, EPUB_UPLOAD_MAX_BYTES, looksLikeEpubContainer } from '@/shared/works';
 
 import { JOB_CONTENT_PARSE } from '@/jobs/content-parse';
 import {
   acquireUploadedObject,
-  isZipFile,
   releaseUploadedObject,
   type UploadedFileMeta,
   type UploadSpec,
@@ -32,7 +31,8 @@ export const EPUB_UPLOAD_SPEC: UploadSpec = {
   allowedExtensions: ['epub'],
   allowedMimeTypes: [EPUB_ORIGIN_MIME_TYPE, 'application/zip', 'application/octet-stream'],
   maxBytes: EPUB_UPLOAD_MAX_BYTES,
-  validateContent: (body) => (isZipFile(body) ? null : 'EPUB 文件内容无效（非 ZIP 格式）'),
+  allowContentExtensionFallback: true,
+  validateContent: (body) => (looksLikeEpubContainer(body) ? null : ERROR_CODES.UPLOAD.EPUB_NOT_ZIP),
   keyBuilder: (contentHash) => `epub/${contentHash}.epub`,
 };
 
@@ -49,7 +49,7 @@ export function canonicalEpubMimeType(mimeType: string): string {
 /** A client filename is metadata only; never let it choose an object-storage path. */
 export function sanitizeEpubFileName(value: string): string {
   const leaf = value.trim().replaceAll('\\', '/').split('/').pop() ?? '';
-  return [...leaf]
+  const cleaned = [...leaf]
     .filter((character) => {
       const code = character.charCodeAt(0);
       return code > 0x1f && code !== 0x7f;
@@ -57,6 +57,7 @@ export function sanitizeEpubFileName(value: string): string {
     .join('')
     .trim()
     .slice(0, 255);
+  return cleaned ? ensureEpubFileName(cleaned) : '';
 }
 
 export async function storeEpubSource(input: { fileName: string; body: Buffer; contentType: string }) {

@@ -4,12 +4,14 @@ import { useMemo, useRef, useState } from 'react';
 
 import { t } from '@/i18n';
 
+import { AiSettingsCta } from '@/components/ai-settings-cta';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent } from '@/components/ui/popover';
 import { ReaderMarkdown } from '@/features/reader/assist/reader-markdown';
 import { useSuppressReaderChrome } from '@/features/reader/reader-chrome-suppression';
 import type { ReaderSelectionRect } from '@/features/reader/reader-model';
+import { isModelNotConfiguredMessage } from '@/lib/ai-config-guidance';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
 
@@ -161,7 +163,10 @@ export function ReaderAiInline({
             </div>
             {error ? (
               <div className="mt-2 flex items-start justify-between gap-2">
-                <p className="text-xs text-destructive">{error}</p>
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs text-destructive">{error}</p>
+                  {isModelNotConfiguredMessage(error) ? <AiSettingsCta /> : null}
+                </div>
                 {onRetry && !streaming ? (
                   <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 text-xs" onClick={onRetry}>
                     {t(locale, 'content.reader.assist.retry')}

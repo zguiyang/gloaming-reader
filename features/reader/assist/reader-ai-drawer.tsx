@@ -6,12 +6,14 @@ import { useState } from 'react';
 import { type Locale, t } from '@/i18n';
 import type { ConversationSummary } from '@/shared/conversations';
 
+import { AiSettingsCta } from '@/components/ai-settings-cta';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { ReaderMarkdown } from '@/features/reader/assist/reader-markdown';
 import { useSuppressReaderChrome } from '@/features/reader/reader-chrome-suppression';
 import type { ReaderAiMessage } from '@/features/reader/reader-model';
+import { isModelNotConfiguredMessage } from '@/lib/ai-config-guidance';
 import { useLocale } from '@/lib/locale-context';
 import { useIsDesktop } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
@@ -216,8 +218,9 @@ function AiThread({
           </div>
         ) : null}
         {error ? (
-          <div className="rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
-            {error}
+          <div className="space-y-1.5 rounded-xl border border-destructive/20 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
+            <p>{error}</p>
+            {isModelNotConfiguredMessage(error) ? <AiSettingsCta className="text-destructive" /> : null}
           </div>
         ) : null}
       </div>

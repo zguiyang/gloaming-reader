@@ -3,12 +3,14 @@
 import DOMPurify from 'dompurify';
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo } from 'react';
 
+import { AiSettingsCta } from '@/components/ai-settings-cta';
 import { Button } from '@/components/ui/button';
 
 import { t } from '@/i18n';
 import type { TranslateSentenceEn } from '@/shared/translate';
 
 import type { BilingualTranslationData } from '@/features/content/bilingual-translation';
+import { isModelNotConfiguredMessage } from '@/lib/ai-config-guidance';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
 
@@ -406,6 +408,11 @@ export function ReadingPartView({
           role="alert"
         >
           <p>{bilingualData.error || t(locale, 'content.reader.bilingual.error')}</p>
+          {isModelNotConfiguredMessage(bilingualData.error) ? (
+            <div className="mt-2">
+              <AiSettingsCta className="text-destructive" />
+            </div>
+          ) : null}
           {onBilingualRetry ? (
             <Button
               type="button"
