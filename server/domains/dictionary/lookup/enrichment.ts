@@ -282,6 +282,7 @@ async function attachRequestScopedContext(entry: DictionaryEntry, context: Looku
       ``,
       `Translate the full context sentence into natural Chinese (contextSentenceZh).`,
       `Optionally add a brief (1-2 sentences) reading note (contextNote) on how "${entry.word}" works in this sentence.`,
+      `If the note includes English words or a mini-example, use plain everyday English—not rare or academic wording.`,
     ];
 
     const parsed = await invokeDictionaryJson({

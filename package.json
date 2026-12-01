@@ -65,6 +65,7 @@
     "iconv-lite": "^0.6.3",
     "ioredis": "^5.6.1",
     "lucide-react": "^1.72.0",
+    "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
     "motion": "^12.38.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",

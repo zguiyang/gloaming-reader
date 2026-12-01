@@ -4,6 +4,7 @@ export type { ReaderAudioIdentity, ReaderAudioIdentityInput } from '@/server/dom
 export {
   buildReaderAudioConfigFingerprint,
   buildReaderAudioIdentity,
+  READER_AUDIO_SYNTHESIS_PROTOCOL,
   readerAudioScopeKey,
 } from '@/server/domains/reader-audio/identity';
 export type { SegmentClaim, SegmentRow, SegmentWaitResult } from '@/server/domains/reader-audio/repository';

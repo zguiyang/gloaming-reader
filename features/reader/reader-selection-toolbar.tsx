@@ -19,6 +19,8 @@ type ReaderSelectionToolbarProps = {
   onAskAi: () => void;
   onLookup: () => void;
   onTranslate: () => void;
+  /** Offered because native copy is suppressed inside the reading body on touch. */
+  onCopy: () => void;
   onClose?: (restoreFocus: boolean) => void;
 };
 
@@ -31,6 +33,7 @@ export function ReaderSelectionToolbar({
   onAskAi,
   onLookup,
   onTranslate,
+  onCopy,
   onClose,
 }: ReaderSelectionToolbarProps) {
   const { locale } = useLocale();
@@ -84,9 +87,17 @@ export function ReaderSelectionToolbar({
         align="center"
         sideOffset={8}
         collisionPadding={12}
+        // Safari collapses the page selection when the popup takes focus; keep
+        // focus on the reading surface so the highlight + toolbar can coexist.
+        initialFocus={false}
+        finalFocus={false}
         data-reader-ui
         role="group"
         aria-label={t(locale, 'content.reader.selection.toolbarAria')}
+        onPointerDown={(event) => {
+          // Prevent the button press from collapsing the live selection.
+          event.preventDefault();
+        }}
         className={cn(
           'z-50 flex w-auto flex-row items-center gap-0.5 rounded-xl border border-border/60 bg-card p-1 shadow-card outline-hidden',
           'data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2',
@@ -104,6 +115,9 @@ export function ReaderSelectionToolbar({
         </Button>
         <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onTranslate}>
           {t(locale, 'content.reader.selection.translateSelection')}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onCopy}>
+          {t(locale, 'content.reader.selection.copy')}
         </Button>
       </PopoverContent>
     </Popover>
