@@ -26,9 +26,18 @@ export type ReadingPartViewProps = {
   html: string;
   fontSize?: ReadingPartFontSize;
   className?: string;
-  /** Optional selection handling — the learner Reader wires its assist toolbar here. */
+  /**
+   * Optional desktop keyboard selection settle — learner Reader prefers
+   * document-level selection listeners; admin preview may still pass this.
+   */
   onArticleMouseUp?: (event: MouseEvent<HTMLElement>) => void;
   onArticleKeyUp?: (event: KeyboardEvent<HTMLElement>) => void;
+  /**
+   * When true, suppress iOS/WebKit touch callout and native context chrome on
+   * the reading body so the learner custom selection toolbar can own the UI.
+   * Scoped to this column only — page chrome keeps browser defaults.
+   */
+  suppressNativeSelectionChrome?: boolean;
   /** Optional content after the reading body (e.g. the learner's chapter-end footer). */
   footer?: ReactNode;
   isBilingual?: boolean;
@@ -333,6 +342,7 @@ export function ReadingPartView({
   className,
   onArticleMouseUp,
   onArticleKeyUp,
+  suppressNativeSelectionChrome = false,
   footer,
   isBilingual = false,
   bilingualData,
@@ -385,14 +395,15 @@ export function ReadingPartView({
     <article
       onMouseUp={onArticleMouseUp}
       onKeyUp={onArticleKeyUp}
-      tabIndex={onArticleKeyUp ? 0 : undefined}
-      aria-label={onArticleKeyUp ? t(locale, 'content.reader.readingArea') : undefined}
+      tabIndex={onArticleKeyUp || suppressNativeSelectionChrome ? 0 : undefined}
+      aria-label={onArticleKeyUp || suppressNativeSelectionChrome ? t(locale, 'content.reader.readingArea') : undefined}
       onClick={handleArticleClick}
       className={cn(
         // Readest-aligned page insets: 16/20 L-R, compact top; large pb clears TTS/chrome.
         'mx-auto w-full max-w-reading-column px-4 pb-24 pt-6 md:px-5 md:pt-8',
         FONT_CLASS[fontSize],
-        onArticleKeyUp && 'focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
+        (onArticleKeyUp || suppressNativeSelectionChrome) &&
+          'focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
         className,
       )}
     >
@@ -451,7 +462,11 @@ export function ReadingPartView({
         // Reading content is English (system UI locale may be zh-CN); lang="en"
         // scopes hyphenation and screen-reader pronunciation to the content.
         lang="en"
-        className="reading-body font-reading text-foreground/90 text-pretty selection:bg-accent selection:text-brand-deep"
+        className={cn(
+          'reading-body font-reading text-foreground/90 text-pretty selection:bg-accent selection:text-brand-deep',
+          // iOS/WebKit: suppress native callout inside reading text only.
+          suppressNativeSelectionChrome && '[-webkit-touch-callout:none]',
+        )}
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
 

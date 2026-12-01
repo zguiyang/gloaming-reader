@@ -883,6 +883,10 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           assist.resetInline();
           readerChrome.hide();
         }}
+        onClearSelection={() => {
+          setSelection(null);
+          setSelectedSentenceIndex(null);
+        }}
         onCenterTap={() => {
           readerChrome.toggleFromReaderContent();
           dismissChromeHint();
@@ -936,6 +940,11 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           assist.closeAiSurface();
         }}
         onTranslate={() => requestInlineAssist('translate')}
+        onCopy={() => {
+          const quote = selection?.quote?.trim();
+          if (!quote) return;
+          void navigator.clipboard.writeText(quote).catch(() => undefined);
+        }}
         onClose={(restoreFocus) => {
           clearSelectionUi();
           if (restoreFocus) {

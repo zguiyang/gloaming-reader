@@ -1,11 +1,13 @@
 'use client';
 
-import type { KeyboardEvent, MouseEvent, ReactNode, Ref, UIEvent } from 'react';
+import type { MouseEvent, ReactNode, Ref, UIEvent } from 'react';
+import { useRef } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { type BilingualTranslationData, ReadingPartView } from '@/features/content';
-import type { ReaderFontSize, ReaderSelectionRect } from '@/features/reader/reader-model';
+import type { ReaderFontSize } from '@/features/reader/reader-model';
 import { isReaderCenterTapZone } from '@/features/reader/reader-content-tap-zone';
+import { type ReaderTextSelectionPayload, useReaderTextSelection } from '@/features/reader/use-reader-text-selection';
 import { cn } from '@/lib/utils';
 
 type ReaderPartProps = {
@@ -20,15 +22,8 @@ type ReaderPartProps = {
   onSentenceClick?: (index: number) => void;
   /** Scroll container — parent queries `.reading-body` for listen highlight. */
   contentRef?: Ref<HTMLDivElement | null>;
-  onSelectText: (payload: {
-    quote: string;
-    paragraphId: string;
-    contextSentence?: string;
-    sentenceIndex?: number;
-    rect?: ReaderSelectionRect;
-    top: number;
-    left: number;
-  }) => void;
+  onSelectText: (payload: ReaderTextSelectionPayload) => void;
+  onClearSelection: () => void;
   onCenterTap: () => void;
   /** Handles relative EPUB links; the reader maps them to parts. */
   onContentLink?: (href: string) => void;
@@ -37,21 +32,13 @@ type ReaderPartProps = {
   footer?: ReactNode;
 };
 
-/** Extract the full sentence surrounding the selected quote from paragraph text. */
-function extractContextSentence(paragraphText: string, quote: string): string {
-  if (!paragraphText || !quote) return paragraphText;
-  const sentences = paragraphText.match(/[^.!?。！？]+[.!?。！？]*/g) || [paragraphText];
-  const matched = sentences.find((s) => s.toLowerCase().includes(quote.toLowerCase()));
-  return (matched || paragraphText).trim();
-}
-
-/** Paragraph id from the server-injected data-p ordinal. */
-function paragraphIdFromElement(el: HTMLElement | null, partId: string, fallback: string): string {
-  const dataP = el?.getAttribute('data-p');
-  if (dataP) {
-    return `${partId}-p${Number(dataP) + 1}`;
+function assignRef<T>(ref: Ref<T> | undefined, value: T) {
+  if (!ref) return;
+  if (typeof ref === 'function') {
+    ref(value);
+    return;
   }
-  return fallback;
+  (ref as { current: T }).current = value;
 }
 
 export function ReaderPart({
@@ -66,66 +53,21 @@ export function ReaderPart({
   onSentenceClick,
   contentRef,
   onSelectText,
+  onClearSelection,
   onCenterTap,
   onContentLink,
   onScroll,
   onBilingualRetry,
   footer,
 }: ReaderPartProps) {
-  function handleSelection(target: Element, article: HTMLElement) {
-    const selection = window.getSelection();
-    const quote = selection?.toString().trim() ?? '';
-    if (
-      !quote ||
-      quote.length < 2 ||
-      !selection?.anchorNode ||
-      !selection.focusNode ||
-      !article.contains(selection.anchorNode) ||
-      !article.contains(selection.focusNode)
-    ) {
-      return;
-    }
+  const localContentRef = useRef<HTMLDivElement | null>(null);
 
-    const paragraphEl = target.closest('[data-p]') as HTMLElement | null;
-    const paragraphId = paragraphIdFromElement(paragraphEl, partId, `${partId}-p1`);
-    const paragraphText = paragraphEl?.textContent?.trim() || '';
-    const contextSentence = extractContextSentence(paragraphText, quote);
-    const sentenceEl = target.closest('[data-sentence-index]') as HTMLElement | null;
-    const sentenceIndexAttr = sentenceEl?.getAttribute('data-sentence-index');
-    const sentenceIndex = sentenceIndexAttr ? Number(sentenceIndexAttr) : undefined;
-    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    const rect = range?.getBoundingClientRect();
-    if (!rect) return;
-
-    onSelectText({
-      quote,
-      paragraphId,
-      contextSentence,
-      sentenceIndex: sentenceIndex !== undefined && !Number.isNaN(sentenceIndex) ? sentenceIndex : undefined,
-      rect: {
-        top: rect.top,
-        left: rect.left,
-        bottom: rect.bottom,
-        right: rect.right,
-        width: rect.width,
-        height: rect.height,
-      },
-      top: rect.bottom + 8,
-      left: Math.min(Math.max(16, rect.left + rect.width / 2), window.innerWidth - 16),
-    });
-  }
-
-  function handleMouseUp(event: MouseEvent<HTMLElement>) {
-    handleSelection(event.target as HTMLElement, event.currentTarget);
-  }
-
-  function handleKeyUp(event: KeyboardEvent<HTMLElement>) {
-    // Wait until Shift is released so extending a selection doesn't steal focus.
-    if (event.key !== 'Shift') return;
-    const anchor = window.getSelection()?.anchorNode;
-    const target = anchor instanceof Element ? anchor : anchor?.parentElement;
-    if (target) handleSelection(target, event.currentTarget);
-  }
+  useReaderTextSelection({
+    contentRef: localContentRef,
+    partId,
+    onSelectText,
+    onClearSelection,
+  });
 
   function handleContentClick(event: MouseEvent<HTMLElement>) {
     const target = event.target as HTMLElement;
@@ -154,7 +96,10 @@ export function ReaderPart({
 
   return (
     <div
-      ref={contentRef}
+      ref={(node) => {
+        localContentRef.current = node;
+        assignRef(contentRef, node);
+      }}
       data-reader-content
       className={cn(
         'relative h-full flex-1 overflow-y-auto transition-[margin,padding] duration-300 ease-out-soft',
@@ -172,8 +117,7 @@ export function ReaderPart({
         focusedSentenceIndex={focusedSentenceIndex}
         onSentenceClick={onSentenceClick}
         onBilingualRetry={onBilingualRetry}
-        onArticleMouseUp={handleMouseUp}
-        onArticleKeyUp={handleKeyUp}
+        suppressNativeSelectionChrome
         footer={footer}
       />
     </div>
@@ -195,3 +139,5 @@ export function ReaderPartSkeleton() {
     </div>
   );
 }
+
+export type { ReaderTextSelectionPayload };

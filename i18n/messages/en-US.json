@@ -1088,7 +1088,8 @@
         "explain": "Explain",
         "askAi": "Ask AI",
         "lookup": "Look up",
-        "translateSelection": "Translate selection"
+        "translateSelection": "Translate selection",
+        "copy": "Copy"
       },
       "bilingual": {
         "loading": "Loading bilingual view…",

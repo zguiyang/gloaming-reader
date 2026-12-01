@@ -1088,7 +1088,8 @@
         "explain": "解释",
         "askAi": "问 AI",
         "lookup": "查词",
-        "translateSelection": "翻译选中内容"
+        "translateSelection": "翻译选中内容",
+        "copy": "复制"
       },
       "bilingual": {
         "loading": "正在加载双语对照…",
