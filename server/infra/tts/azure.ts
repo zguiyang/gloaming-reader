@@ -1,4 +1,5 @@
 import { createLogger } from '@/server/infra/logging/logger';
+import { synthesizeAzureTtsWithSdk } from '@/server/infra/tts/azure-sdk';
 import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
@@ -83,19 +84,17 @@ async function readBoundedBody(response: Response): Promise<Buffer> {
 }
 
 /**
- * Azure Speech REST (SSML) — replaces the native Speech SDK (L5 / T2).
- * Word boundary timings are not returned by the short REST path; callers that need
- * timings should use the detail endpoint in a later slice.
+ * Short Azure Speech REST (SSML) path — audio only; no WordBoundary events.
+ * Kept for environments that cannot run the Speech SDK (e.g. Workers). The
+ * default Node/VPS synthesizer is {@link synthesizeAzureTts}.
  */
-export async function synthesizeAzureTts(input: AzureTtsSynthesizeInput): Promise<AzureTtsSynthesizeResult> {
+export async function synthesizeAzureTtsRest(input: AzureTtsSynthesizeInput): Promise<AzureTtsSynthesizeResult> {
   const endpoint = buildAzureTtsEndpoint(input.region);
   const ssml = `<speak version='1.0' xml:lang='en-US'><voice name='${escapeXml(input.voice)}'>${escapeXml(input.text)}</voice></speak>`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AZURE_TTS_TIMEOUT_MS);
   try {
-    // Refuse redirects the same way LLM/dictionary outbound fetch does: a 3xx
-    // Location could point at a private host even when `region` is validated.
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
@@ -136,4 +135,13 @@ export async function synthesizeAzureTts(input: AzureTtsSynthesizeInput): Promis
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Default synthesizer for the Node host: Speech SDK with WordBoundary timings
+ * for reader listen-highlight. Deploy assumption is conventional VPS/Node — not
+ * Cloudflare Workers.
+ */
+export async function synthesizeAzureTts(input: AzureTtsSynthesizeInput): Promise<AzureTtsSynthesizeResult> {
+  return synthesizeAzureTtsWithSdk(input);
 }

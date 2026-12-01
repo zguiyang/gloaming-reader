@@ -7,8 +7,11 @@ import type { NextConfig } from 'next';
  */
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  /** Cheerio → encoding-sniffer expects iconv-lite at bundle time. */
-  serverExternalPackages: ['iconv-lite'],
+  /**
+   * Cheerio → encoding-sniffer expects iconv-lite at bundle time.
+   * Azure Speech SDK is Node/WebSocket native — keep it external for App Routes.
+   */
+  serverExternalPackages: ['iconv-lite', 'microsoft-cognitiveservices-speech-sdk'],
   turbopack: {
     rules: {
       '*.css': {

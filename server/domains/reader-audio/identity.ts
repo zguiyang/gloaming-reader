@@ -4,6 +4,13 @@ import type { TtsVoiceRole } from '@/shared/tts';
 
 import { SEGMENT_PIPELINE_VERSION } from '@/server/domains/reader-audio/segmenter';
 
+/**
+ * Bumps when the synthesis transport changes in a way that invalidates cached
+ * audio/timings (e.g. REST-without-boundaries → SDK WordBoundary). Included in
+ * {@link buildReaderAudioConfigFingerprint} so empty-timing REST rows are not reused.
+ */
+export const READER_AUDIO_SYNTHESIS_PROTOCOL = 'azure-sdk-wb-v1';
+
 export type ReaderAudioIdentityInput = {
   partId: string;
   role: TtsVoiceRole;
@@ -29,10 +36,13 @@ export type ReaderAudioIdentity = {
   storageKey: string;
 };
 
-/** TTS configuration fingerprint — 16 hex chars of sha256(provider|region|voice|pipeline). */
+/** TTS configuration fingerprint — 16 hex chars of sha256(provider|region|voice|pipeline|protocol). */
 export function buildReaderAudioConfigFingerprint(input: { provider: string; region: string; voice: string }): string {
   return createHash('sha256')
-    .update(`${input.provider}|${input.region}|${input.voice}|${SEGMENT_PIPELINE_VERSION}`, 'utf8')
+    .update(
+      `${input.provider}|${input.region}|${input.voice}|${SEGMENT_PIPELINE_VERSION}|${READER_AUDIO_SYNTHESIS_PROTOCOL}`,
+      'utf8',
+    )
     .digest('hex')
     .slice(0, 16);
 }
