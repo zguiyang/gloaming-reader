@@ -2,119 +2,92 @@
 
 [简体中文](./README.zh-CN.md) | English
 
----
+**Gloaming Reader（书灯阅读）** is an AI-native English reading environment. Bring your own EPUB, read in a calm, book-like reader, and get help in context when a word, sentence, or paragraph blocks you.
 
-## Product
+[Live demo](https://gloaming.zhaoguiyang.com/) · [Quick start](#quick-start) · [Self-hosting](#self-hosting)
 
-**Gloaming Reader** (also **Gloaming**) is an **AI Native Language Reading Environment**: read authentic English the way you use a modern ebook reader, with contextual AI help when meaning breaks down. The Chinese name may be written as **书灯阅读**. The core is helping people **keep reading English they actually want to read**.
+<img src="./docs/images/reader.png" width="720" alt="Gloaming Reader reading view">
 
-Gloaming means twilight—the quiet light between day and night, reflecting a calm reading space where help is close when you get stuck.
+## Why Gloaming
 
-Who: **no age gate**—students, adult learners, enthusiasts, and advanced readers. Gloaming provides an environment that lets people keep reading, with help when they get stuck.
+Reading authentic English usually breaks at the same points: an unknown word, a long sentence, or a paragraph you understand word by word but not as a whole. Most tools make you leave the page, copy text elsewhere, or turn reading into a vocabulary drill.
 
-### Product direction (main loop)
+Gloaming keeps the book in front of you. Help appears where meaning breaks down, and disappears when you no longer need it.
 
 ```text
 Choose authentic English → Read → Contextual help when stuck → Keep reading
 ```
 
-| Surface | Role                                                              |
-| ------- | ----------------------------------------------------------------- |
-| Library | Personal shelf: uploads, tags, search & filters, continue reading |
-| Reader  | Calm reading; lookup, translation, TTS                            |
-| AI      | In-page companion; disappears when not needed                     |
+## Features
 
-Gloaming is not Duolingo, LingQ, Anki, a ChatGPT reading plugin, or an AI content factory. Product constraints live in [`AGENTS.md`](./AGENTS.md); UI tokens in [`DESIGN.md`](./DESIGN.md).
+- **Bring your own books** — upload EPUB files, organize them with tags, search your shelf, and continue where you left off. There is no built-in book catalog.
+- **Tap to look up** — see pronunciation, definitions, and how a word is used in the current book without leaving the page.
+- **Bilingual mode** — turn on sentence-by-sentence translation for a dense paragraph, then turn it off and return to the original.
+- **In-page AI** — ask about the sentence or paragraph you are reading; the surrounding context comes with it, so you do not need to copy and paste.
+- **Read or listen** — use TTS with word-level highlight when your eyes are tired or you are on the move.
+- **Self-hosted** — one Next.js app plus an optional worker; books and data stay in storage you control.
 
-## Stack (local default)
+<img src="./docs/images/reader-lookup.png" width="720" alt="Contextual lookup in Gloaming Reader">
 
-| Layer            | Tech                                                                        |
-| ---------------- | --------------------------------------------------------------------------- |
-| App              | **Next.js** (repo root) — UI, `/api/*` Route Handlers, Better Auth, Drizzle |
-| Jobs             | Same package — BullMQ worker (`jobs/`, second process)                      |
-| Data             | PostgreSQL, Redis (port **6380**), S3-compatible object storage             |
-| Contracts / i18n | `shared/`, `i18n/` (`@/shared/*`, `@/i18n`); DB schema in `server/db`       |
+## Quick start
 
-Single pnpm package at the repo root (not a multi-package workspace).
-
-## Requirements
-
-| Tool    | Version                              |
-| ------- | ------------------------------------ |
-| Node.js | ≥ 24.0.0                             |
-| pnpm    | ≥ 10.0.0 (see root `packageManager`) |
-| Docker  | optional, for local Postgres + Redis |
-
-## Local development
-
-Full runbook: [`docs/LOCAL_RUN.md`](./docs/LOCAL_RUN.md).
+Requirements: Node.js 24+, pnpm 10+, Docker (optional, for local Postgres and Redis).
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/zguiyang/gloaming-reader.git
 cd gloaming-reader
-```
 
-### 1. Start Postgres and Redis (repo root)
-
-```bash
 pnpm compose:init
 docker compose up -d
-```
 
-Defaults (from compose / `.env.example`):
-
-- Postgres: `127.0.0.1:5433`, database `gloaming_backend` (`DATABASE_URL`)
-- Redis: `127.0.0.1:6380` (`REDIS_URL`)
-
-### 2. Environment
-
-```bash
 cp .env.example .env
-```
-
-Edit as needed. `BETTER_AUTH_SECRET` must be at least 16 characters:
-
-```bash
-openssl rand -base64 32
-```
-
-Set `FRONTEND_URL=http://localhost:3000`. APIs are same-origin `/api/*` (no `API_INTERNAL_URL`).
-
-### 3. Install and migrate (repo root)
-
-```bash
+# Set BETTER_AUTH_SECRET, FRONTEND_URL, and the storage/provider values you use
 pnpm install
 pnpm db:migrate
+
+pnpm dev        # Next.js at http://localhost:3000
+pnpm dev:jobs   # BullMQ worker, in a second terminal
 ```
 
-### 4. Run (two processes)
+The full local runbook, including storage and provider configuration, is in [`docs/LOCAL_RUN.md`](./docs/LOCAL_RUN.md).
 
-```bash
-# Terminal 1 — Next http://localhost:3000
-pnpm dev
+## Tech stack
 
-# Terminal 2 — BullMQ worker
-pnpm dev:jobs
-```
+| Layer            | Tech                                                                         |
+| ---------------- | ---------------------------------------------------------------------------- |
+| App              | Next.js at the repo root — UI, `/api/*` Route Handlers, Better Auth, Drizzle |
+| Jobs             | BullMQ worker in the same package (`jobs/`)                                  |
+| Data             | PostgreSQL, Redis, S3-compatible object storage                              |
+| Contracts / i18n | `shared/`, `i18n/`; database schema in `server/db`                           |
 
-Open **http://localhost:3000**.
+The repo is a single pnpm package, not a multi-package workspace.
 
-## Common commands (repo root)
+## Self-hosting
 
-```bash
-pnpm run lint
-pnpm run format:check
-pnpm run typecheck
-pnpm run build
-```
+The default deployment is one Next.js app plus an optional jobs worker, with Postgres, Redis, and object storage provided externally. See [`docs/deployment.md`](./docs/deployment.md) for the current deployment notes.
 
-## Production deployment
+## Status and limits
 
-**Default narrative:** one Next app at repo root + optional jobs worker; data plane external. Legacy three-service Docker layout is documented for archived code — see [`docs/deployment.md`](./docs/deployment.md).
+- Early access. APIs and product surfaces may change.
+- No built-in book library; you upload your own EPUB files.
+- AI and TTS features may require provider configuration.
+- Open source under the GNU Affero General Public License v3.0 or later (see below).
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](./LICENSE).
+Gloaming Reader is licensed under the [GNU Affero General Public License v3.0 or later](./LICENSE).
 
-- Noncommercial use is free; keep the copyright notice, `Required Notice`, and license text.
-- Commercial use is not allowed under this license — contact `zhaoguiyang18@outlook.com` for authorization.
+- You can self-host, modify, and redistribute it, including for commercial use.
+- If you modify it and make it available to others over a network, the AGPL requires you to offer those users the corresponding source.
+- The official hosted service at https://gloaming.zhaoguiyang.com/ is the easiest way to use it; self-hosting is free.
+
+Copyright (C) 2025–2026 zguiyang. See [NOTICE](./NOTICE).
+
+## Contributing
+
+Issues and pull requests are welcome. For larger changes, open an issue first so we can agree on the scope. Project conventions are documented in [`AGENTS.md`](./AGENTS.md) and [`DESIGN.md`](./DESIGN.md).
+
+## Links
+
+- Live demo: https://gloaming.zhaoguiyang.com/
+- Source: https://github.com/zguiyang/gloaming-reader
