@@ -2,105 +2,92 @@
 
 [English](./README.md) | 简体中文
 
----
+**Gloaming Reader（书灯阅读）** 是一个 AI 原生英文阅读环境。导入自己的 EPUB，在安静的阅读器里读真实英文；遇到生词、长句或读不懂的段落时，帮助就在当前页面。
 
-## 产品
+[在线体验](https://gloaming.zhaoguiyang.com/) · [快速开始](#快速开始) · [自部署](#自部署)
 
-**Gloaming Reader**（也称 **Gloaming**）是一个 **AI 原生语言阅读环境**。中文译名可以叫“书灯阅读”。它帮助用户像使用现代电子书阅读器一样阅读真实英文，遇到理解障碍时获得上下文相关的 AI 帮助，持续阅读自己真正想读的英文。
+<img src="./docs/images/reader.png" width="720" alt="Gloaming Reader 阅读界面">
 
-Gloaming 意为“暮色”，指昼夜交界的微光，也对应一个安静、让人继续读下去、需要帮助时就在身边的阅读空间。
+## 为什么做 Gloaming
 
-目标用户不限年龄，包括学生、成人学习者、英语爱好者和高级读者。Gloaming Reader 提供一个能让用户读下去、卡住时获得帮助的环境。
+读真实英文，卡住的地方通常很固定：一个生词、一个长句，或者每个词都认识但整段没读懂。很多工具会让你跳出页面、把文字复制到别处，或者把阅读变成背单词。
 
-### 产品方向（主循环）
+Gloaming 把书留在眼前。帮助只在需要时出现，不需要时就消失。
 
 ```text
-选择真实英文内容 → 打开阅读 → 遇到语言障碍 → 获得上下文帮助 → 继续阅读
+选择真实英文 → 打开阅读 → 遇到语言障碍 → 获得上下文帮助 → 继续阅读
 ```
 
-| 表面    | 说明                                           |
-| ------- | ---------------------------------------------- |
-| Library | 个人书架：上传、标签、搜索与筛选，以及继续阅读 |
-| Reader  | 安静阅读；查词、翻译、TTS                      |
-| AI      | 页内同伴，不需要时消失                         |
+## 功能
 
-Gloaming Reader 不是 Duolingo、LingQ、Anki、ChatGPT 阅读插件，也不是 AI 内容工厂。产品约束见 [`AGENTS.md`](./AGENTS.md)；视觉规范见 [`DESIGN.md`](./DESIGN.md)。
+- **书自己带** — 上传 EPUB，用标签整理，搜索书架，下次接着读；没有内置书库。
+- **点词就查** — 音标、释义、当前书里的用法，不跳出阅读页。
+- **双语对照** — 整段读不动时逐句翻译；读完关掉，回到原文。
+- **页内 AI** — 针对当前句子或段落提问，上下文一起带上，不用复制粘贴。
+- **读或听** — TTS 逐词高亮，眼睛累了或通勤时接着读。
+- **可自部署** — 一个 Next.js 应用加可选 worker，书和数据放在自己控制的存储里。
 
-## 技术栈（本地默认路径）
+<img src="./docs/images/reader-lookup.png" width="720" alt="Gloaming Reader 点词查义">
 
-| 层          | 技术                                                                     |
-| ----------- | ------------------------------------------------------------------------ |
-| 应用        | **Next.js**（仓库根）— UI、`/api/*` Route Handlers、Better Auth、Drizzle |
-| Jobs        | 同包 BullMQ worker（`jobs/`，第二个进程）                                |
-| 数据        | PostgreSQL、Redis（端口 **6380**）、S3 兼容对象存储                      |
-| 契约 / i18n | `shared/`、`i18n/`；数据库 schema 在 `server/db`                         |
+## 快速开始
 
-仓库根是**单包** pnpm 工程（不是多包 monorepo）。
-
-## 环境要求
-
-| 工具    | 版本                                  |
-| ------- | ------------------------------------- |
-| Node.js | ≥ 24.0.0                              |
-| pnpm    | ≥ 10.0.0（见根目录 `packageManager`） |
-| Docker  | 可选，用于本地 Postgres + Redis       |
-
-## 本地开发
-
-完整说明：[`docs/LOCAL_RUN.md`](./docs/LOCAL_RUN.md)。
+环境要求：Node.js 24+、pnpm 10+、Docker（可选，用于本地 Postgres 和 Redis）。
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/zguiyang/gloaming-reader.git
 cd gloaming-reader
-```
 
-### 1. 启动 Postgres 与 Redis（仓库根目录）
-
-```bash
 pnpm compose:init
 docker compose up -d
-```
 
-默认连接见 `.env.example`：
-
-- Postgres：`127.0.0.1:5433`，库 `gloaming_backend`
-- Redis：`127.0.0.1:6380`
-
-### 2. 环境变量
-
-```bash
 cp .env.example .env
-```
-
-`BETTER_AUTH_SECRET` 至少 16 个字符。设置 `FRONTEND_URL=http://localhost:3000`。API 为同源 `/api/*`，无需 `API_INTERNAL_URL`。
-
-### 3. 安装与迁移（仓库根目录）
-
-```bash
+# 设置 BETTER_AUTH_SECRET、FRONTEND_URL，以及你要用的存储/服务商配置
 pnpm install
 pnpm db:migrate
+
+pnpm dev        # Next.js → http://localhost:3000
+pnpm dev:jobs   # BullMQ worker，另开一个终端
 ```
 
-### 4. 运行（两个进程）
+完整的本地运行说明（含存储和服务商配置）见 [`docs/LOCAL_RUN.md`](./docs/LOCAL_RUN.md)。
 
-```bash
-pnpm dev        # Next → http://localhost:3000
-pnpm dev:jobs   # BullMQ worker
-```
+## 技术栈
 
-## 常用命令（仓库根）
+| 层          | 技术                                                                 |
+| ----------- | -------------------------------------------------------------------- |
+| 应用        | Next.js（仓库根）— UI、`/api/*` Route Handlers、Better Auth、Drizzle |
+| Jobs        | 同包 BullMQ worker（`jobs/`）                                        |
+| 数据        | PostgreSQL、Redis、S3 兼容对象存储                                   |
+| 契约 / i18n | `shared/`、`i18n/`；数据库 schema 在 `server/db`                     |
 
-```bash
-pnpm run lint
-pnpm run format:check
-pnpm run typecheck
-pnpm run build
-```
+仓库根是单包 pnpm 工程，不是多包 workspace。
 
-## 生产部署
+## 自部署
 
-默认叙事：单 Next 应用 + 可选 jobs worker。旧三服务部署说明见 [`docs/deployment.md`](./docs/deployment.md)（含归档对照）。
+默认部署形态是一个 Next.js 应用加可选 jobs worker；Postgres、Redis、对象存储使用外部服务。当前部署说明见 [`docs/deployment.md`](./docs/deployment.md)。
+
+## 状态与限制
+
+- 早期版本，接口和界面可能变化。
+- 没有内置书库，需要自己上传 EPUB。
+- AI 和 TTS 功能可能需要配置服务商。
+- 采用 GNU Affero 通用公共许可证 v3.0 或更高版本（见下文）。
 
 ## 许可证
 
-见 [LICENSE](./LICENSE)。
+Gloaming Reader 使用 [GNU Affero 通用公共许可证 v3.0 或更高版本](./LICENSE)。
+
+- 可以自托管、修改和再分发，包括商业使用。
+- 如果修改后通过网络向他人提供服务，AGPL 要求向这些用户提供修改后的相应源码。
+- 官方托管服务 https://gloaming.zhaoguiyang.com/ 是最省事的使用方式；自托管免费。
+
+Copyright (C) 2025–2026 zguiyang。见 [NOTICE](./NOTICE)。
+
+## 参与贡献
+
+欢迎提 Issue 和 PR。较大的改动请先开 Issue 对齐范围。项目约定见 [`AGENTS.md`](./AGENTS.md)，视觉规范见 [`DESIGN.md`](./DESIGN.md)。
+
+## 链接
+
+- 在线体验：https://gloaming.zhaoguiyang.com/
+- 源码：https://github.com/zguiyang/gloaming-reader
