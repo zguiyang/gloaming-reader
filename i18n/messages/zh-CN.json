@@ -378,7 +378,53 @@
       "footnote": "即开即读 · 支持导入自有文件 · 保持纯粹阅读"
     },
     "footer": {
-      "tagline": "安静的真实阅读环境"
+      "tagline": "安静的真实阅读环境",
+      "pricing": "价格",
+      "terms": "服务条款",
+      "privacy": "隐私政策",
+      "refund": "退款政策"
+    }
+  },
+  "pricing": {
+    "title": "价格",
+    "lead": "Gloaming 以 AGPL-3.0 开源：自行部署完全免费、不设限制。托管实例在此基础上按套餐提供 AI 次数、语音合成与书架容量的合理使用额度。",
+    "billing": {
+      "monthly": "按月",
+      "yearly": "按年",
+      "yearlyBadge": "约省 2 个月"
+    },
+    "launchNote": "首批托管订阅的早鸟价格。常规价：Pro ${proMonthly}/月 或 ${proYearly}/年 · Max ${maxMonthly}/月 或 ${maxYearly}/年。",
+    "perMonth": "/月",
+    "perYear": "/年",
+    "mostPopular": "最受欢迎",
+    "plans": {
+      "free": {
+        "name": "Free",
+        "description": "完整的阅读器，每日有合理使用额度。",
+        "cta": "开始阅读"
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "更高的 AI 与语音额度，适合日常持续阅读。",
+        "cta": "支付即将开放"
+      },
+      "max": {
+        "name": "Max",
+        "description": "托管版最高额度，面向重度阅读。",
+        "cta": "支付即将开放"
+      }
+    },
+    "limits": {
+      "aiMessagesPerDay": "AI 请求 {limit} 次/天",
+      "ttsCharactersPerDay": "语音合成 {limit} 字符/天",
+      "ttsCharactersPerMonth": "语音合成 {limit} 字符/月",
+      "maxBooks": "书架 {limit} 本",
+      "byok": "自带 LLM API Key 时，AI 请求不占用每日额度。"
+    },
+    "notes": {
+      "fairUse": "额度是托管实例的合理使用上限，不是功能锁。已缓存语音的播放始终免费。",
+      "selfHost": "自行部署运行同一套开源产品，完全不包含订阅机制。",
+      "refund": "订阅可在支付后 14 天内退款，每个账号限一次。"
     }
   },
   "admin": {
@@ -386,6 +432,7 @@
       "subtitle": "管理后台",
       "contentSubtitle": "实例运维",
       "navAssets": "对象存储占用",
+      "navBilling": "订阅计费",
       "navConfig": "配置",
       "navLogs": "日志",
       "signInPrompt": "请先登录后再进入管理后台。",
@@ -856,6 +903,75 @@
           "failed": "失败"
         }
       }
+    },
+    "billing": {
+      "title": "订阅计费",
+      "loadFailed": "加载计费数据失败",
+      "planNames": {
+        "free": "Free",
+        "pro": "Pro",
+        "max": "Max"
+      },
+      "plans": {
+        "title": "套餐限额",
+        "updatedAt": "更新于 {time}",
+        "defaults": "默认值，尚未保存",
+        "save": "保存限额",
+        "saved": "套餐限额已保存",
+        "invertedWarning": "出现了低档位额度高于高档位的情况，再次保存以确认。",
+        "columns": {
+          "plan": "套餐",
+          "aiPerDay": "AI 请求/天",
+          "ttsPerDay": "语音字符/天",
+          "ttsPerMonth": "语音字符/月",
+          "books": "书架本数"
+        }
+      },
+      "subscriptions": {
+        "title": "订阅管理",
+        "searchPlaceholder": "搜索邮箱、用户名或姓名",
+        "searchAria": "搜索订阅",
+        "grant": "授予",
+        "emptyTitle": "暂无订阅",
+        "columns": {
+          "user": "用户",
+          "plan": "套餐",
+          "status": "状态",
+          "periodEnd": "有效期至",
+          "provider": "来源",
+          "actions": "操作"
+        },
+        "revoke": "撤销",
+        "revokeTitle": "撤销订阅？",
+        "revokeDescription": "额度立即回落到当前生效档位。阅读进度与书架数据不受影响。",
+        "revokeConfirm": "撤销",
+        "revoked": "订阅已撤销",
+        "grantTitle": "授予订阅",
+        "grantDescription": "按账号的准确邮箱或用户名匹配。",
+        "grantSubmit": "授予",
+        "granted": "订阅已授予",
+        "fields": {
+          "user": "邮箱或用户名",
+          "userPlaceholder": "reader@example.com",
+          "plan": "套餐",
+          "periodEnd": "有效期至"
+        },
+        "validation": {
+          "userRequired": "请填写邮箱或用户名",
+          "periodEndFuture": "有效期必须晚于当前时间"
+        },
+        "statuses": {
+          "active": "生效中",
+          "trialing": "试用中",
+          "past_due": "逾期",
+          "canceled": "已取消",
+          "expired": "已过期"
+        },
+        "providers": {
+          "manual": "手动",
+          "mor": "MOR"
+        }
+      }
     }
   },
   "content": {
@@ -1225,7 +1341,8 @@
         "cleanupJob": "未找到清理任务",
         "wordDefinition": "未找到单词「{word}」的词典释义",
         "userTag": "未找到标签",
-        "asset": "未找到资源"
+        "asset": "未找到资源",
+        "generic": "未找到"
       },
       "upload": {
         "fileTooLarge": "文件大小超过上限（{maxMb}MB）",
@@ -1335,6 +1452,16 @@
       },
       "library": {
         "userTagNameExists": "你已经有一个同名标签"
+      },
+      "quota": {
+        "aiDailyExceeded": "今日 AI 额度已用完（{limit} 次/天），约 {resetInMinutes} 分钟后重置",
+        "ttsDailyExceeded": "今日语音合成额度已用完（{limit} 字符/天），约 {resetInMinutes} 分钟后重置",
+        "ttsMonthlyExceeded": "本月语音合成额度已用完（{limit} 字符/月），约 {resetInDays} 天后重置",
+        "booksExceeded": "书架已满（{limit} 本），删除一本书后再添加"
+      },
+      "billing": {
+        "userNotFound": "没有匹配该邮箱或用户名的账号",
+        "subscriptionNotFound": "未找到订阅记录"
       }
     }
   }

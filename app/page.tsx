@@ -3,6 +3,8 @@ import { cookies, headers } from 'next/headers';
 
 import { t } from '@/i18n';
 
+import { env } from '@/server/infra/config/env';
+
 import { SiteNav } from '@/components/navigation';
 import { PublicBetaAnnouncement } from '@/components/public-beta-announcement';
 import { LandingNavEntrance, LandingPage } from '@/features/landing';
@@ -29,7 +31,7 @@ export default function Home() {
       <LandingNavEntrance>
         <SiteNav />
       </LandingNavEntrance>
-      <LandingPage />
+      <LandingPage billingEnabled={env.BILLING_ENABLED} />
     </div>
   );
 }

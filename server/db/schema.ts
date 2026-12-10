@@ -992,3 +992,69 @@ export const uploadedObject = pgTable(
   },
   (table) => [index('uploaded_object_storage_key_idx').on(table.storageKey)],
 );
+
+/**
+ * Subscription plan quota configuration (official hosted instance only).
+ * Missing rows fall back to `DEFAULT_PLAN_QUOTAS` from the shared billing contract.
+ */
+export const planQuotaConfig = pgTable('plan_quota_config', {
+  planId: text('plan_id').primaryKey(),
+  aiMessagesPerDay: integer('ai_messages_per_day').notNull(),
+  ttsCharactersPerDay: integer('tts_characters_per_day').notNull(),
+  ttsCharactersPerMonth: integer('tts_characters_per_month').notNull(),
+  maxBooks: integer('max_books').notNull(),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+/**
+ * One row per subscribed user. Absence of a row means the Free plan, so
+ * revocation is a delete. Payment adapters (future MOR) only write here.
+ */
+export const subscription = pgTable(
+  'subscription',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    plan: text('plan').notNull(),
+    status: text('status').notNull(),
+    provider: text('provider').notNull(),
+    providerCustomerId: text('provider_customer_id'),
+    providerSubscriptionId: text('provider_subscription_id'),
+    currentPeriodStart: timestamp('current_period_start'),
+    currentPeriodEnd: timestamp('current_period_end'),
+    cancelAtPeriodEnd: boolean('cancel_at_period_end').default(false).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('subscription_user_id_uidx').on(table.userId),
+    index('subscription_updated_at_idx').on(table.updatedAt),
+  ],
+);
+
+/**
+ * Idempotency records for provider webhooks. Created ahead of the payment
+ * adapter; unused until a provider is wired in.
+ */
+export const billingEvent = pgTable(
+  'billing_event',
+  {
+    id: text('id').primaryKey(),
+    provider: text('provider').notNull(),
+    externalEventId: text('external_event_id').notNull(),
+    eventType: text('event_type').notNull(),
+    payload: jsonb('payload').notNull(),
+    processedAt: timestamp('processed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('billing_event_provider_external_event_uidx').on(table.provider, table.externalEventId)],
+);

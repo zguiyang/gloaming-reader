@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { t } from '@/i18n';
 
 import { LandingPrimaryCta } from '@/features/landing/landing-auth';
@@ -31,7 +33,14 @@ export function LandingCta() {
   );
 }
 
-export function LandingFooter() {
+const LEGAL_LINKS = [
+  { href: '/pricing', key: 'landing.footer.pricing' },
+  { href: '/terms', key: 'landing.footer.terms' },
+  { href: '/privacy', key: 'landing.footer.privacy' },
+  { href: '/refund', key: 'landing.footer.refund' },
+] as const;
+
+export function LandingFooter({ billingEnabled = false }: { billingEnabled?: boolean }) {
   const { locale } = useLocale();
   const year = new Date().getFullYear();
   const brand = t(locale, 'common.appName');
@@ -43,6 +52,15 @@ export function LandingFooter() {
           <span className="font-heading text-lg font-semibold text-foreground">{brand}</span>
           <span className="text-xs text-muted-foreground">· {t(locale, 'landing.footer.tagline')}</span>
         </div>
+        {billingEnabled ? (
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-sans text-xs">
+            {LEGAL_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className="transition-colors hover:text-foreground">
+                {t(locale, link.key)}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <div className="font-sans text-xs text-muted-foreground">
           © {year} {brand}
         </div>

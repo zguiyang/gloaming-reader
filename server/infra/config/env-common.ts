@@ -113,6 +113,18 @@ export const commonEnvSchema = z.object({
     (value) => (value === '' || value === undefined ? 'false' : value),
     z.enum(['true', 'false']).transform((value) => value === 'true'),
   ),
+
+  /**
+   * Subscription quotas, /pricing, and admin billing belong to the official
+   * hosted instance. Self-hosted deployments keep every billing surface hidden
+   * and every quota disabled — leave this off unless you run the hosted service.
+   * Lives in the common schema because quota gates are reachable from the
+   * Worker import graph (reader-audio is shared with content parsing).
+   */
+  BILLING_ENABLED: z.preprocess(
+    (value) => (value === '' || value === undefined ? 'false' : value),
+    z.enum(['true', 'false']).transform((value) => value === 'true'),
+  ),
 });
 
 export type CommonEnv = z.infer<typeof commonEnvSchema>;

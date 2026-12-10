@@ -9,6 +9,7 @@ const ACCEPTED_MODULES = [
   'assets',
   'assist',
   'auth',
+  'billing',
   'conversations',
   'dictionary',
   'llm',
@@ -28,7 +29,7 @@ describe('shared module layout', () => {
     for (const moduleName of ACCEPTED_MODULES) {
       readFileSync(new URL(`./${moduleName}/index.ts`, import.meta.url), 'utf8');
     }
-    expect(ACCEPTED_MODULES).toHaveLength(16);
+    expect(ACCEPTED_MODULES).toHaveLength(17);
   });
 });
 

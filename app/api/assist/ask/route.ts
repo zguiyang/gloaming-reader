@@ -1,6 +1,8 @@
 import { ASSIST_SSE_EVENT, assistAskBodySchema } from '@/shared/assist';
 
 import { streamAssistAsk } from '@/server/domains/assist/service';
+import { enforceAiDailyQuota } from '@/server/domains/billing/quota';
+import { resolveAiSpendScope } from '@/server/domains/provider-scope';
 import { workReadActorFromIdentity } from '@/server/domains/works/access';
 import { jsonFromThrown, parseJsonBody } from '@/server/infra/http/next-json';
 import { acquireAiRateLimit, withAiRateLimitRelease } from '@/server/infra/http/next-rate-limit';
@@ -27,6 +29,9 @@ export async function POST(request: Request) {
 
     const body = parsed.data;
     const userId = identity.user.id;
+    if ((await resolveAiSpendScope(userId, 'assist')) === 'instance') {
+      await enforceAiDailyQuota(userId);
+    }
     const actor = workReadActorFromIdentity(identity.user);
 
     const stream = new ReadableStream({

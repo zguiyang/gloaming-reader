@@ -4,7 +4,7 @@ import { LandingOpening } from '@/features/landing/landing-opening';
 import { LandingProblem } from '@/features/landing/landing-problem';
 import { LandingSolution } from '@/features/landing/landing-solution';
 
-export function LandingPage() {
+export function LandingPage({ billingEnabled = false }: { billingEnabled?: boolean }) {
   return (
     <>
       <main>
@@ -14,7 +14,7 @@ export function LandingPage() {
         <LandingBoundaries />
         <LandingCta />
       </main>
-      <LandingFooter />
+      <LandingFooter billingEnabled={billingEnabled} />
     </>
   );
 }

@@ -378,7 +378,53 @@
       "footnote": "Open and read · Import your own files · Keep reading first"
     },
     "footer": {
-      "tagline": "A quiet place for real reading"
+      "tagline": "A quiet place for real reading",
+      "pricing": "Pricing",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "refund": "Refund policy"
+    }
+  },
+  "pricing": {
+    "title": "Pricing",
+    "lead": "Gloaming is open source under AGPL-3.0: self-hosting is free with no limits. The hosted instance adds fair-use quotas on AI requests, speech synthesis, and shelf size.",
+    "billing": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlyBadge": "2 months free"
+    },
+    "launchNote": "Launch pricing for the first hosted subscribers. Regular prices: Pro ${proMonthly}/mo or ${proYearly}/yr · Max ${maxMonthly}/mo or ${maxYearly}/yr.",
+    "perMonth": "/mo",
+    "perYear": "/yr",
+    "mostPopular": "Most popular",
+    "plans": {
+      "free": {
+        "name": "Free",
+        "description": "The full reader with daily fair-use quotas.",
+        "cta": "Start reading"
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Higher AI and speech quotas for regular reading.",
+        "cta": "Checkout opens soon"
+      },
+      "max": {
+        "name": "Max",
+        "description": "The highest hosted quotas for heavy reading.",
+        "cta": "Checkout opens soon"
+      }
+    },
+    "limits": {
+      "aiMessagesPerDay": "{limit} AI requests / day",
+      "ttsCharactersPerDay": "{limit} speech characters / day",
+      "ttsCharactersPerMonth": "{limit} speech characters / month",
+      "maxBooks": "{limit} books on the shelf",
+      "byok": "Use your own LLM API key and AI requests don’t count against the daily quota."
+    },
+    "notes": {
+      "fairUse": "Quotas are fair-use limits on the hosted instance, not feature locks. Cached speech playback is always free.",
+      "selfHost": "Self-hosted deployments run the same open-source product with billing fully absent.",
+      "refund": "Subscriptions are refundable within 14 days of payment, once per account."
     }
   },
   "admin": {
@@ -386,6 +432,7 @@
       "subtitle": "Admin",
       "contentSubtitle": "Instance operations",
       "navAssets": "Object storage usage",
+      "navBilling": "Billing",
       "navConfig": "Configuration",
       "navLogs": "Logs",
       "signInPrompt": "Sign in to access the admin console.",
@@ -856,6 +903,75 @@
           "failed": "Failed"
         }
       }
+    },
+    "billing": {
+      "title": "Billing",
+      "loadFailed": "Failed to load billing data",
+      "planNames": {
+        "free": "Free",
+        "pro": "Pro",
+        "max": "Max"
+      },
+      "plans": {
+        "title": "Plan limits",
+        "updatedAt": "Updated {time}",
+        "defaults": "Defaults, not yet saved",
+        "save": "Save limits",
+        "saved": "Plan limits saved",
+        "invertedWarning": "A lower plan now allows more than a higher plan. Save again to confirm.",
+        "columns": {
+          "plan": "Plan",
+          "aiPerDay": "AI requests / day",
+          "ttsPerDay": "Speech characters / day",
+          "ttsPerMonth": "Speech characters / month",
+          "books": "Books"
+        }
+      },
+      "subscriptions": {
+        "title": "Subscriptions",
+        "searchPlaceholder": "Search email, username, or name",
+        "searchAria": "Search subscriptions",
+        "grant": "Grant",
+        "emptyTitle": "No subscriptions",
+        "columns": {
+          "user": "User",
+          "plan": "Plan",
+          "status": "Status",
+          "periodEnd": "Paid through",
+          "provider": "Source",
+          "actions": "Actions"
+        },
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke subscription?",
+        "revokeDescription": "Quotas drop to the effective plan immediately. Reading progress and library data are untouched.",
+        "revokeConfirm": "Revoke",
+        "revoked": "Subscription revoked",
+        "grantTitle": "Grant subscription",
+        "grantDescription": "Match an existing account by its exact email or username.",
+        "grantSubmit": "Grant",
+        "granted": "Subscription granted",
+        "fields": {
+          "user": "Email or username",
+          "userPlaceholder": "reader@example.com",
+          "plan": "Plan",
+          "periodEnd": "Paid through"
+        },
+        "validation": {
+          "userRequired": "Email or username is required",
+          "periodEndFuture": "Paid-through date must be in the future"
+        },
+        "statuses": {
+          "active": "Active",
+          "trialing": "Trialing",
+          "past_due": "Past due",
+          "canceled": "Canceled",
+          "expired": "Expired"
+        },
+        "providers": {
+          "manual": "Manual",
+          "mor": "MOR"
+        }
+      }
     }
   },
   "content": {
@@ -1222,7 +1338,8 @@
         "cleanupJob": "Cleanup job not found",
         "wordDefinition": "No dictionary definition found for \"{word}\"",
         "userTag": "Tag not found",
-        "asset": "Asset not found"
+        "asset": "Asset not found",
+        "generic": "Not found"
       },
       "upload": {
         "fileTooLarge": "File size exceeds the limit ({maxMb}MB)",
@@ -1332,6 +1449,16 @@
       },
       "library": {
         "userTagNameExists": "You already have a tag with that name"
+      },
+      "quota": {
+        "aiDailyExceeded": "Daily AI limit reached ({limit} requests). Resets in {resetInMinutes} min.",
+        "ttsDailyExceeded": "Daily speech limit reached ({limit} characters). Resets in {resetInMinutes} min.",
+        "ttsMonthlyExceeded": "Monthly speech limit reached ({limit} characters). Resets in {resetInDays} days.",
+        "booksExceeded": "Your shelf is full ({limit} books). Delete a book to add another."
+      },
+      "billing": {
+        "userNotFound": "No account matches that email or username",
+        "subscriptionNotFound": "Subscription not found"
       }
     }
   }

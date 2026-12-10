@@ -6,7 +6,14 @@ import {
   llmProvider as llmProviderTable,
   ttsConfig as ttsConfigTable,
 } from '@/server/db';
-import { type AiSettingKey, assertWireVariantForFamily, isLlmApiFamily, isRuntimeImplemented } from '@/shared/llm';
+import {
+  AI_PURPOSE_TO_SETTING_KEY,
+  type AiPurposeName,
+  type AiSettingKey,
+  assertWireVariantForFamily,
+  isLlmApiFamily,
+  isRuntimeImplemented,
+} from '@/shared/llm';
 import { TTS_PROVIDER_AZURE } from '@/shared/tts';
 
 import type { ProviderRuntimeActor } from '@/server/domains/provider-scope/types';
@@ -123,6 +130,25 @@ export async function resolveInstanceAppSettingValue(key: AiSettingKey): Promise
     .limit(1);
   if (owned[0]?.ownerUserId !== null) return null;
   return (await isUsableLlmConfiguration(modelId, { kind: 'anonymous' })) ? modelId : null;
+}
+
+export type AiSpendScope = 'user' | 'instance' | 'none';
+
+/**
+ * Who pays for a user-initiated AI call with this purpose: the user's own
+ * usable binding (`user`, BYOK — no hosted quota charged), the instance
+ * binding (`instance`, counts against the subscription quota), or nothing
+ * usable (`none`, the request will fail with a configuration error anyway).
+ */
+export async function resolveAiSpendScope(userId: string, purpose: AiPurposeName): Promise<AiSpendScope> {
+  const key = AI_PURPOSE_TO_SETTING_KEY[purpose];
+  if (await resolveUserOwnedAppSettingValue(key, userId)) {
+    return 'user';
+  }
+  if (await resolveInstanceAppSettingValue(key)) {
+    return 'instance';
+  }
+  return 'none';
 }
 
 /**

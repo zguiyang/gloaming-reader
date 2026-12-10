@@ -5,9 +5,10 @@ export {
   requireInstanceProvider,
   requireUserOwnedProvider,
 } from '@/server/domains/provider-scope/access';
-export type { TtsConfigRow } from '@/server/domains/provider-scope/resolution';
+export type { AiSpendScope, TtsConfigRow } from '@/server/domains/provider-scope/resolution';
 export {
   loadInstanceTtsConfigRow,
+  resolveAiSpendScope,
   resolveInstanceAppSettingValue,
   resolveInstanceTtsConfigRow,
   resolveScopedAppSettingValue,

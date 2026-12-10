@@ -22,6 +22,7 @@ export const ERROR_CODES = {
     WORD_DEFINITION: 'api.errors.notFound.wordDefinition',
     USER_TAG: 'api.errors.notFound.userTag',
     ASSET: 'api.errors.notFound.asset',
+    GENERIC: 'api.errors.notFound.generic',
   },
 
   UPLOAD: {
@@ -137,6 +138,18 @@ export const ERROR_CODES = {
 
   LIBRARY: {
     USER_TAG_NAME_EXISTS: 'api.errors.library.userTagNameExists',
+  },
+
+  QUOTA: {
+    AI_DAILY_EXCEEDED: 'api.errors.quota.aiDailyExceeded',
+    TTS_DAILY_EXCEEDED: 'api.errors.quota.ttsDailyExceeded',
+    TTS_MONTHLY_EXCEEDED: 'api.errors.quota.ttsMonthlyExceeded',
+    BOOKS_EXCEEDED: 'api.errors.quota.booksExceeded',
+  },
+
+  BILLING: {
+    USER_NOT_FOUND: 'api.errors.billing.userNotFound',
+    SUBSCRIPTION_NOT_FOUND: 'api.errors.billing.subscriptionNotFound',
   },
 } as const;
 
