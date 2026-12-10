@@ -33,7 +33,7 @@ export const planQuotasSchema = z.object({
 export type PlanQuotas = z.infer<typeof planQuotasSchema>;
 
 export const DEFAULT_PLAN_QUOTAS: Readonly<Record<BillingPlanId, PlanQuotas>> = {
-  free: { aiMessagesPerDay: 20, ttsCharactersPerDay: 15_000, ttsCharactersPerMonth: 60_000, maxBooks: 20 },
+  free: { aiMessagesPerDay: 40, ttsCharactersPerDay: 15_000, ttsCharactersPerMonth: 60_000, maxBooks: 20 },
   pro: { aiMessagesPerDay: 300, ttsCharactersPerDay: 50_000, ttsCharactersPerMonth: 200_000, maxBooks: 300 },
   max: { aiMessagesPerDay: 1_000, ttsCharactersPerDay: 100_000, ttsCharactersPerMonth: 500_000, maxBooks: 1_000 },
 };
