@@ -1,27 +1,181 @@
 'use client';
 
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
-import { t } from '@/i18n';
-import { BILLING_PLAN_IDS, PLAN_DISPLAY_PRICES, type BillingPlanId, type PlanQuotas } from '@/shared/billing';
+import { t, type Locale } from '@/i18n';
+import {
+  BILLING_PLAN_IDS,
+  PLAN_DISPLAY_PRICES,
+  type BillingCycle,
+  type BillingPlanId,
+  type PaidPlanId,
+  type PlanQuotas,
+} from '@/shared/billing';
 
+import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useAuthDialog } from '@/features/auth';
 import { LandingPrimaryCta } from '@/features/landing/landing-auth';
 import { LandingFooter } from '@/features/landing/landing-close';
+import {
+  cancelSubscription,
+  pricingQueryKey,
+  subscribeToPlan,
+  useBillingSubscriptionQuery,
+} from '@/features/pricing/pricing-api';
+import { formatApiError } from '@/lib/api-request';
+import { authClient } from '@/lib/auth';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
 
-type BillingCycle = 'monthly' | 'yearly';
-
 const CYCLES: BillingCycle[] = ['monthly', 'yearly'];
+
+const PLAN_RANK: Record<BillingPlanId, number> = { free: 0, pro: 1, max: 2 };
+
+const FAQ_ITEMS = ['refund', 'cancel', 'quota', 'byok', 'yearly', 'selfHost', 'priceChange'] as const;
+
+type CardAction = 'current' | 'upgrade' | 'downgrade';
+
+function getCardAction(plan: BillingPlanId, currentPlan: BillingPlanId | null): CardAction {
+  if (currentPlan === plan) {
+    return 'current';
+  }
+  const currentRank = currentPlan ? PLAN_RANK[currentPlan] : 0;
+  return PLAN_RANK[plan] > currentRank ? 'upgrade' : 'downgrade';
+}
+
+function formatPeriodEnd(value: string | Date, locale: Locale): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    return String(value);
+  }
+  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
 
 export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuotas> }) {
   const { locale } = useLocale();
+  const queryClient = useQueryClient();
+  const { openLogin } = useAuthDialog();
+  const { data: sessionData } = authClient.useSession();
+  const user = sessionData?.user ?? null;
+
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
+  const [checkoutTarget, setCheckoutTarget] = useState<PaidPlanId | null>(null);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+
+  const subscriptionQuery = useBillingSubscriptionQuery(Boolean(user));
+
+  const billingState = subscriptionQuery.data ?? null;
+  const currentPlan: BillingPlanId | null = user
+    ? (billingState?.plan ?? (subscriptionQuery.isPending ? null : 'free'))
+    : null;
+  const isCanceling = billingState?.cancelAtPeriodEnd || billingState?.status === 'canceled';
+  const periodEndLabel = billingState?.periodEnd ? formatPeriodEnd(billingState.periodEnd, locale) : null;
+
+  const subscribeMutation = useMutation({
+    mutationFn: subscribeToPlan,
+    onSuccess: (state) => {
+      queryClient.setQueryData(pricingQueryKey.subscription, state);
+      toast.success(t(locale, 'pricing.checkout.success'));
+      setCheckoutTarget(null);
+    },
+    onError: (error) => toast.error(formatApiError(error)),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: cancelSubscription,
+    onSuccess: (state) => {
+      queryClient.setQueryData(pricingQueryKey.subscription, state);
+      toast.success(t(locale, 'pricing.cancelingDone'));
+      setIsCancelOpen(false);
+    },
+    onError: (error) => toast.error(formatApiError(error)),
+  });
 
   const proPrice = PLAN_DISPLAY_PRICES.pro;
   const maxPrice = PLAN_DISPLAY_PRICES.max;
+  const checkoutAction = checkoutTarget ? getCardAction(checkoutTarget, currentPlan) : 'upgrade';
+  const isCheckoutDowngrade = checkoutAction === 'downgrade';
+
+  function planName(plan: BillingPlanId): string {
+    return t(locale, `pricing.plans.${plan}.name`);
+  }
+
+  function checkoutPrice(plan: PaidPlanId): number {
+    return cycle === 'yearly' ? PLAN_DISPLAY_PRICES[plan].yearlyUsd : PLAN_DISPLAY_PRICES[plan].monthlyUsd;
+  }
+
+  function openCheckout(plan: PaidPlanId) {
+    if (!user) {
+      openLogin();
+      return;
+    }
+    subscribeMutation.reset();
+    setCheckoutTarget(plan);
+  }
+
+  function renderCardCta(plan: BillingPlanId) {
+    const isFree = plan === 'free';
+    const action = getCardAction(plan, currentPlan);
+
+    if (isFree && (!user || currentPlan === null)) {
+      return <LandingPrimaryCta className="w-full justify-center" />;
+    }
+    if (action === 'current') {
+      return (
+        <Button type="button" disabled className="h-12 w-full rounded-xl">
+          {t(locale, 'pricing.subscribedCta')}
+        </Button>
+      );
+    }
+    if (action === 'downgrade') {
+      if (isFree) {
+        return (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-12 w-full rounded-xl"
+            onClick={() => setIsCancelOpen(true)}
+          >
+            {t(locale, 'pricing.downgradeCta', { plan: planName(plan) })}
+          </Button>
+        );
+      }
+      return (
+        <Button type="button" className="h-12 w-full rounded-xl hover:bg-brand-deep" onClick={() => openCheckout(plan)}>
+          {t(locale, 'pricing.downgradeCta', { plan: planName(plan) })}
+        </Button>
+      );
+    }
+    return (
+      <Button
+        type="button"
+        className="h-12 w-full rounded-xl hover:bg-brand-deep"
+        onClick={() => {
+          if (!isFree) {
+            openCheckout(plan);
+          }
+        }}
+      >
+        {t(locale, 'pricing.upgradeCta', { plan: planName(plan) })}
+      </Button>
+    );
+  }
 
   return (
     <>
@@ -33,6 +187,34 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
             </h1>
             <p className="mt-5 text-base leading-relaxed text-muted-foreground">{t(locale, 'pricing.lead')}</p>
           </header>
+
+          {currentPlan && currentPlan !== 'free' && periodEndLabel ? (
+            <div className="mx-auto mt-8 flex w-full max-w-2xl flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-card px-6 py-4 sm:flex-row">
+              <p className="text-sm text-foreground">
+                <span className="font-medium">
+                  {t(locale, 'pricing.currentPlanWithName', { plan: planName(currentPlan) })}
+                </span>
+                <span className="text-muted-foreground">
+                  {' · '}
+                  {t(locale, 'pricing.periodEndLabel', { date: periodEndLabel })}
+                </span>
+              </p>
+              {isCanceling ? (
+                <p className="text-sm text-muted-foreground">
+                  {t(locale, 'pricing.canceledNote', { date: periodEndLabel })}
+                </p>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 rounded-lg px-4"
+                  onClick={() => setIsCancelOpen(true)}
+                >
+                  {t(locale, 'pricing.cancel')}
+                </Button>
+              )}
+            </div>
+          ) : null}
 
           <div className="mt-10 flex flex-col items-center gap-3">
             <div className="inline-flex rounded-full border border-border bg-card p-1">
@@ -77,6 +259,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
             {BILLING_PLAN_IDS.map((plan) => {
               const isFree = plan === 'free';
               const isFeatured = plan === 'pro';
+              const isCurrent = currentPlan === plan;
               const price = isFree
                 ? 0
                 : cycle === 'yearly'
@@ -94,10 +277,12 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
                   )}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-heading text-xl font-semibold text-foreground">
-                      {t(locale, `pricing.plans.${plan}.name`)}
-                    </h2>
-                    {isFeatured ? <Badge>{t(locale, 'pricing.mostPopular')}</Badge> : null}
+                    <h2 className="font-heading text-xl font-semibold text-foreground">{planName(plan)}</h2>
+                    {isCurrent ? (
+                      <Badge>{t(locale, 'pricing.currentPlan')}</Badge>
+                    ) : isFeatured ? (
+                      <Badge>{t(locale, 'pricing.mostPopular')}</Badge>
+                    ) : null}
                   </div>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {t(locale, `pricing.plans.${plan}.description`)}
@@ -135,29 +320,119 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
                     </li>
                   </ul>
 
-                  <div className="mt-8">
-                    {isFree ? (
-                      <LandingPrimaryCta className="w-full justify-center" />
-                    ) : (
-                      <Button type="button" disabled className="h-12 w-full rounded-xl">
-                        {t(locale, `pricing.plans.${plan}.cta`)}
-                      </Button>
-                    )}
-                  </div>
+                  <div className="mt-8">{renderCardCta(plan)}</div>
                 </article>
               );
             })}
           </div>
 
-          <div className="mx-auto mt-12 flex max-w-3xl flex-col gap-2 text-center font-sans text-xs leading-relaxed text-muted-foreground">
-            <p>{t(locale, 'pricing.notes.fairUse')}</p>
-            <p>{t(locale, 'pricing.limits.byok')}</p>
-            <p>{t(locale, 'pricing.notes.selfHost')}</p>
-            <p>{t(locale, 'pricing.notes.refund')}</p>
-          </div>
+          <section className="mx-auto mt-16 w-full max-w-2xl">
+            <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+              {t(locale, 'pricing.faq.title')}
+            </h2>
+            <Accordion className="mt-2">
+              {FAQ_ITEMS.map((item) => (
+                <AccordionItem key={item} value={item}>
+                  <AccordionHeader>
+                    <AccordionTrigger>{t(locale, `pricing.faq.items.${item}.q`)}</AccordionTrigger>
+                  </AccordionHeader>
+                  <AccordionPanel>
+                    {t(locale, `pricing.faq.items.${item}.a`)}
+                    {item === 'refund' ? (
+                      <>
+                        {' '}
+                        <Link href="/refund" className="underline underline-offset-3 hover:text-foreground">
+                          {t(locale, 'pricing.faq.refundLink')}
+                        </Link>
+                      </>
+                    ) : null}
+                  </AccordionPanel>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
         </section>
       </main>
       <LandingFooter billingEnabled />
+
+      <Dialog
+        open={checkoutTarget != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCheckoutTarget(null);
+          }
+        }}
+      >
+        <DialogContent className="w-[min(420px,calc(100vw-2rem))] px-6 py-6">
+          <DialogTitle className="font-heading text-xl font-semibold text-foreground">
+            {t(locale, isCheckoutDowngrade ? 'pricing.checkout.titleDowngrade' : 'pricing.checkout.titleUpgrade', {
+              plan: checkoutTarget ? planName(checkoutTarget) : '',
+            })}
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-sm text-muted-foreground">
+            {t(locale, 'pricing.checkout.summary', {
+              cycle: t(locale, `pricing.billing.${cycle}`),
+              price:
+                checkoutTarget != null
+                  ? `$${checkoutPrice(checkoutTarget)}${t(locale, cycle === 'yearly' ? 'pricing.perYear' : 'pricing.perMonth')}`
+                  : '',
+            })}
+          </DialogDescription>
+          <p className="mt-4 rounded-xl border border-border bg-secondary/60 px-4 py-3 text-sm leading-6 text-muted-foreground">
+            {t(locale, 'pricing.checkout.stubNote')}
+          </p>
+          <div className="mt-5 flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-[8px] px-5"
+              disabled={subscribeMutation.isPending}
+              onClick={() => setCheckoutTarget(null)}
+            >
+              {t(locale, 'pricing.checkout.cancel')}
+            </Button>
+            <Button
+              type="button"
+              className="h-10 rounded-[8px] px-5 hover:bg-brand-deep"
+              disabled={subscribeMutation.isPending}
+              onClick={() => {
+                if (checkoutTarget) {
+                  subscribeMutation.mutate({ plan: checkoutTarget, cycle });
+                }
+              }}
+            >
+              {t(locale, isCheckoutDowngrade ? 'pricing.checkout.confirmDowngrade' : 'pricing.checkout.confirmUpgrade')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={isCancelOpen} onOpenChange={setIsCancelOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(locale, 'pricing.cancelTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t(locale, 'pricing.cancelDescription', {
+                plan: currentPlan ? planName(currentPlan) : '',
+                date: periodEndLabel ?? '',
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelMutation.isPending}>{t(locale, 'pricing.cancelKeep')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={cancelMutation.isPending}
+              variant="destructive"
+              onClick={(event) => {
+                event.preventDefault();
+                cancelMutation.mutate();
+              }}
+            >
+              {t(locale, 'pricing.cancelConfirm')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

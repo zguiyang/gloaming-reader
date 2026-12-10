@@ -59,7 +59,8 @@
     "localeZhCN": "简体中文",
     "localeEnUS": "English",
     "defaultReaderName": "Reader",
-    "accountMenuAria": "{username}, {email}, {account}"
+    "accountMenuAria": "{username}, {email}, {account}",
+    "subscription": "Subscription"
   },
   "more": {
     "accountSettings": "Account settings",
@@ -242,6 +243,11 @@
       "emailVerifiedNo": "Not verified",
       "createdAt": "Joined"
     },
+    "subscription": {
+      "sectionTitle": "Subscription",
+      "viewPlans": "View plans",
+      "manage": "Manage plan"
+    },
     "password": {
       "sectionTitle": "Change password",
       "currentLabel": "Current password",
@@ -387,7 +393,7 @@
   },
   "pricing": {
     "title": "Pricing",
-    "lead": "Gloaming is open source under AGPL-3.0: self-hosting is free with no limits. The hosted instance adds fair-use quotas on AI requests, speech synthesis, and shelf size.",
+    "lead": "Hosted Gloaming instances include AI, speech and shelf quotas by plan. Gloaming is open source and free to self-host.",
     "billing": {
       "monthly": "Monthly",
       "yearly": "Yearly",
@@ -397,34 +403,82 @@
     "perMonth": "/mo",
     "perYear": "/yr",
     "mostPopular": "Most popular",
+    "currentPlan": "Current plan",
+    "currentPlanWithName": "Current plan: {plan}",
+    "subscribedCta": "Current plan",
+    "upgradeCta": "Upgrade to {plan}",
+    "downgradeCta": "Downgrade to {plan}",
+    "periodEndLabel": "Active until {date}",
+    "canceledNote": "Ends {date}, then reverts to Free",
+    "cancel": "Cancel plan",
+    "cancelTitle": "Cancel this plan?",
+    "cancelDescription": "All {plan} limits stay active until {date}; the account then reverts to Free.",
+    "cancelKeep": "Keep plan",
+    "cancelConfirm": "Cancel plan",
+    "cancelingDone": "Renewal canceled",
+    "checkout": {
+      "titleUpgrade": "Upgrade to {plan}",
+      "titleDowngrade": "Downgrade to {plan}",
+      "summary": "{cycle} · {price}",
+      "stubNote": "Payments aren't connected yet: changes take effect immediately with no charge.",
+      "cancel": "Cancel",
+      "confirmUpgrade": "Confirm upgrade",
+      "confirmDowngrade": "Confirm downgrade",
+      "success": "Plan updated"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "refundLink": "Read the refund policy",
+      "items": {
+        "refund": {
+          "q": "Can I get a refund?",
+          "a": "Yes. A hosted subscription can be refunded within 14 days of payment, once per account."
+        },
+        "cancel": {
+          "q": "What happens when I cancel?",
+          "a": "Your quotas stay active until the end of the current period, then the account reverts to Free. Books and reading history are unaffected."
+        },
+        "quota": {
+          "q": "What happens when I reach a quota?",
+          "a": "Daily quotas reset the next day and never trigger extra charges. Reading stays available; only AI assistance and speech synthesis pause. Cached speech remains free to play."
+        },
+        "byok": {
+          "q": "Does bringing my own API key change anything?",
+          "a": "With your own LLM API key, AI requests don't count against the daily quota."
+        },
+        "yearly": {
+          "q": "How does yearly billing work?",
+          "a": "You pay for a full year upfront, saving roughly 2 months compared to monthly billing."
+        },
+        "selfHost": {
+          "q": "Do I have to pay to self-host?",
+          "a": "No. Gloaming is open source under AGPL-3.0, and self-hosted instances have no billing mechanisms at all."
+        },
+        "priceChange": {
+          "q": "Will prices change later?",
+          "a": "The early-bird price is limited to the first subscribers; the regular price is already listed on this page. Future price changes do not affect active prepaid periods."
+        }
+      }
+    },
     "plans": {
       "free": {
         "name": "Free",
-        "description": "The full reader with daily fair-use quotas.",
-        "cta": "Start reading"
+        "description": "The full reader with daily fair-use quotas."
       },
       "pro": {
         "name": "Pro",
-        "description": "Higher AI and speech quotas for regular reading.",
-        "cta": "Checkout opens soon"
+        "description": "Higher AI and speech quotas for regular reading."
       },
       "max": {
         "name": "Max",
-        "description": "The highest hosted quotas for heavy reading.",
-        "cta": "Checkout opens soon"
+        "description": "The highest hosted quotas for heavy reading."
       }
     },
     "limits": {
       "aiMessagesPerDay": "{limit} AI requests / day",
       "ttsCharactersPerDay": "{limit} speech characters / day",
       "ttsCharactersPerMonth": "{limit} speech characters / month",
-      "maxBooks": "{limit} books on the shelf",
-      "byok": "Use your own LLM API key and AI requests don’t count against the daily quota."
-    },
-    "notes": {
-      "fairUse": "Quotas are fair-use limits on the hosted instance, not feature locks. Cached speech playback is always free.",
-      "selfHost": "Self-hosted deployments run the same open-source product with billing fully absent.",
-      "refund": "Subscriptions are refundable within 14 days of payment, once per account."
+      "maxBooks": "{limit} books on the shelf"
     }
   },
   "admin": {
@@ -969,7 +1023,8 @@
         },
         "providers": {
           "manual": "Manual",
-          "mor": "MOR"
+          "mor": "MOR",
+          "stub": "Demo"
         }
       }
     }
