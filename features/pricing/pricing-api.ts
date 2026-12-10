@@ -3,7 +3,9 @@
 import { useQuery } from '@tanstack/react-query';
 
 import {
+  billingCheckoutResultSchema,
   billingSubscriptionStateSchema,
+  type BillingCheckoutResult,
   type BillingSubscriptionState,
   type SubscriptionCheckoutBody,
 } from '@/shared/billing';
@@ -31,10 +33,10 @@ export async function getBillingSubscription(init?: { signal?: AbortSignal }): P
   });
 }
 
-export async function subscribeToPlan(input: SubscriptionCheckoutBody): Promise<BillingSubscriptionState> {
+export async function subscribeToPlan(input: SubscriptionCheckoutBody): Promise<BillingCheckoutResult> {
   return apiRequest('/api/billing/subscription', {
     method: 'POST',
-    schema: billingSubscriptionStateSchema,
+    schema: billingCheckoutResultSchema,
     json: input,
   });
 }

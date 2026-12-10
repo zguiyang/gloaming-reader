@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import { t, type Locale } from '@/i18n';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
 import { useLocale } from '@/lib/locale-context';
@@ -30,6 +30,7 @@ export function AccountSubscription() {
   const planName = t(locale, `pricing.plans.${plan}.name`);
   const periodEnd = subscriptionQuery.data?.periodEnd ? formatDate(subscriptionQuery.data.periodEnd, locale) : null;
   const isCanceled = subscriptionQuery.data?.cancelAtPeriodEnd || subscriptionQuery.data?.status === 'canceled';
+  const hasBillingPortal = plan !== 'free' && subscriptionQuery.data?.provider === 'waffo';
 
   let statusLine: string | null = null;
   if (plan !== 'free' && periodEnd) {
@@ -44,7 +45,7 @@ export function AccountSubscription() {
         <p className="text-sm font-medium text-foreground">{planName}</p>
         {statusLine ? <p className="mt-1 text-sm text-muted-foreground">{statusLine}</p> : null}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
         <Button
           type="button"
           variant="ghost"
@@ -53,6 +54,17 @@ export function AccountSubscription() {
         >
           {t(locale, 'account.subscription.viewUsage')}
         </Button>
+        {hasBillingPortal ? (
+          <a
+            href="/api/billing/portal"
+            className={buttonVariants({
+              variant: 'ghost',
+              className: 'h-10 shrink-0 rounded-[8px] px-4 text-muted-foreground',
+            })}
+          >
+            {t(locale, 'account.subscription.billingPortal')}
+          </a>
+        ) : null}
         <Button
           type="button"
           variant="outline"

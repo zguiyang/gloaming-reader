@@ -267,6 +267,7 @@
       "sectionTitle": "Subscription",
       "viewPlans": "View plans",
       "viewUsage": "Usage",
+      "billingPortal": "Billing",
       "manage": "Manage plan"
     },
     "password": {
@@ -429,6 +430,8 @@
     "subscribedCta": "Current plan",
     "upgradeCta": "Upgrade to {plan}",
     "downgradeCta": "Downgrade to {plan}",
+    "switchCycleCta": "Switch to {cycle}",
+    "manageBilling": "Manage billing",
     "periodEndLabel": "Active until {date}",
     "canceledNote": "Ends {date}, then reverts to Free",
     "cancel": "Cancel plan",
@@ -440,12 +443,32 @@
     "checkout": {
       "titleUpgrade": "Upgrade to {plan}",
       "titleDowngrade": "Downgrade to {plan}",
+      "titleSwitch": "Switch to {cycle} billing",
       "summary": "{cycle} · {price}",
+      "changeSummary": "{cycle} billing. Upgrades are prorated and immediate; downgrades take effect at the next renewal.",
       "stubNote": "Payments aren't connected yet: changes take effect immediately with no charge.",
+      "hostedNote": "You'll continue to Waffo's secure checkout. Payment, invoices, and taxes are handled there.",
+      "planChangeNote": "Waffo shows the final prorated amount before you confirm. If renewal is less than 24 hours away, the change applies to the next period.",
       "cancel": "Cancel",
+      "continue": "Continue",
       "confirmUpgrade": "Confirm upgrade",
       "confirmDowngrade": "Confirm downgrade",
+      "confirmSwitch": "Confirm switch",
       "success": "Plan updated"
+    },
+    "return": {
+      "metaTitle": "Subscription · Gloaming Reader",
+      "titleProcessing": "Confirming your subscription…",
+      "titlePending": "Payment still processing",
+      "titleSuccess": "Subscription active",
+      "titleChange": "Plan change submitted",
+      "bodySuccess": "Your new plan is active. Updated quotas apply right away.",
+      "bodyChange": "Waffo applies the change to your subscription. The updated plan appears here once it takes effect.",
+      "bodyProcessing": "Payment received. This page updates automatically once the subscription activates.",
+      "bodyPending": "Still waiting for confirmation. You can keep reading—the plan updates automatically after payment clears.",
+      "loadFailed": "Couldn't load your subscription.",
+      "viewPlan": "View plan",
+      "goToLibrary": "Go to Library"
     },
     "faq": {
       "title": "Frequently asked questions",
@@ -1045,7 +1068,8 @@
         "providers": {
           "manual": "Manual",
           "mor": "MOR",
-          "stub": "Demo"
+          "stub": "Demo",
+          "waffo": "Waffo"
         }
       }
     }
@@ -1534,7 +1558,16 @@
       },
       "billing": {
         "userNotFound": "No account matches that email or username",
-        "subscriptionNotFound": "Subscription not found"
+        "subscriptionNotFound": "Subscription not found",
+        "providerNotConfigured": "Payments are not available right now. Please try again later.",
+        "checkoutFailed": "Could not start checkout. Please try again.",
+        "cancelFailed": "Could not cancel the subscription. Please try again.",
+        "portalUnavailable": "Billing management is not available for this subscription.",
+        "portalFailed": "Could not open billing management. Please try again.",
+        "manualSubscription": "This subscription was granted manually and can't be changed here.",
+        "planChangeUnavailable": "Plan changes aren't available for this subscription.",
+        "planChangeWindow": "Too close to the renewal date. Try again after the next renewal.",
+        "alreadyOnPlan": "You're already on this plan and billing cycle."
       }
     }
   }

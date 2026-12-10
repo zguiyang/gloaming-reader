@@ -267,6 +267,7 @@
       "sectionTitle": "订阅",
       "viewPlans": "查看套餐",
       "viewUsage": "用量",
+      "billingPortal": "账单",
       "manage": "管理订阅"
     },
     "password": {
@@ -429,6 +430,8 @@
     "subscribedCta": "已订阅此套餐",
     "upgradeCta": "升级到 {plan}",
     "downgradeCta": "降级到 {plan}",
+    "switchCycleCta": "切换为{cycle}",
+    "manageBilling": "管理账单",
     "periodEndLabel": "有效期至 {date}",
     "canceledNote": "{date} 到期后自动降级为 Free",
     "cancel": "取消订阅",
@@ -440,12 +443,32 @@
     "checkout": {
       "titleUpgrade": "升级到 {plan}",
       "titleDowngrade": "降级到 {plan}",
+      "titleSwitch": "切换为{cycle}付费",
       "summary": "{cycle} · {price}",
+      "changeSummary": "{cycle}付费。升级会按剩余时间折算并立即生效；降级在下次续费时生效。",
       "stubNote": "支付渠道尚未接入：确认后立即生效，不会产生扣款。",
+      "hostedNote": "接下来前往 Waffo 的安全收银台，付款、发票与税费均在那里处理。",
+      "planChangeNote": "Waffo 会在你确认前显示折算后的最终金额。若距续费不足 24 小时，变更将顺延到下一个周期。",
       "cancel": "取消",
+      "continue": "继续",
       "confirmUpgrade": "确认升级",
       "confirmDowngrade": "确认降级",
+      "confirmSwitch": "确认切换",
       "success": "套餐已更新"
+    },
+    "return": {
+      "metaTitle": "订阅 · Gloaming Reader",
+      "titleProcessing": "正在确认订阅…",
+      "titlePending": "支付仍在处理中",
+      "titleSuccess": "订阅已生效",
+      "titleChange": "套餐变更已提交",
+      "bodySuccess": "新套餐已生效，额度立即按新套餐计算。",
+      "bodyChange": "Waffo 将按规则为你的订阅应用变更；生效后会显示在这里。",
+      "bodyProcessing": "已收到付款，订阅生效后本页会自动更新。",
+      "bodyPending": "仍在等待支付确认。你可以先去阅读，支付完成后套餐会自动更新。",
+      "loadFailed": "无法加载订阅信息。",
+      "viewPlan": "查看套餐",
+      "goToLibrary": "前往书架"
     },
     "faq": {
       "title": "常见问题",
@@ -1045,7 +1068,8 @@
         "providers": {
           "manual": "手动",
           "mor": "MOR",
-          "stub": "演示"
+          "stub": "演示",
+          "waffo": "Waffo"
         }
       }
     }
@@ -1537,7 +1561,16 @@
       },
       "billing": {
         "userNotFound": "没有匹配该邮箱或用户名的账号",
-        "subscriptionNotFound": "未找到订阅记录"
+        "subscriptionNotFound": "未找到订阅记录",
+        "providerNotConfigured": "支付服务暂不可用，请稍后再试",
+        "checkoutFailed": "无法发起支付，请稍后再试",
+        "cancelFailed": "取消订阅失败，请稍后再试",
+        "portalUnavailable": "当前订阅不支持在此管理账单",
+        "portalFailed": "无法打开账单管理，请稍后再试",
+        "manualSubscription": "该订阅由人工开通，无法在此变更",
+        "planChangeUnavailable": "当前订阅不支持变更套餐",
+        "planChangeWindow": "距离续费时间太近，请在下次续费后再试",
+        "alreadyOnPlan": "你已在使用该套餐和计费周期"
       }
     }
   }
