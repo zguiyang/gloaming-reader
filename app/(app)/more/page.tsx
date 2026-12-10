@@ -3,6 +3,8 @@ import { cookies, headers } from 'next/headers';
 
 import { t } from '@/i18n';
 
+import { env } from '@/server/infra/config/env';
+
 import { MorePage } from '@/features/more';
 import { getClientLocale, LOCALE_COOKIE_NAME } from '@/lib/client-locale';
 
@@ -20,5 +22,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function MoreRoutePage() {
-  return <MorePage />;
+  return <MorePage billingEnabled={env.BILLING_ENABLED} />;
 }

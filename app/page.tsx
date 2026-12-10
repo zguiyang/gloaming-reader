@@ -29,7 +29,7 @@ export default function Home() {
     <div className="relative z-10 flex min-h-full flex-1 flex-col">
       <PublicBetaAnnouncement />
       <LandingNavEntrance>
-        <SiteNav />
+        <SiteNav billingEnabled={env.BILLING_ENABLED} />
       </LandingNavEntrance>
       <LandingPage billingEnabled={env.BILLING_ENABLED} />
     </div>

@@ -12,6 +12,7 @@ import { AccountChangePasswordForm } from '@/features/account/account-change-pas
 import { hasCredentialAccount } from '@/features/account/account-model';
 import { AccountProfile } from '@/features/account/account-profile';
 import { AccountSection } from '@/features/account/account-section';
+import { AccountSubscription } from '@/features/account/account-subscription';
 import { useAuthDialog } from '@/features/auth';
 import { authClient } from '@/lib/auth';
 import { useLocale } from '@/lib/locale-context';
@@ -50,7 +51,7 @@ function AccountSkeleton() {
   );
 }
 
-export function AccountPage() {
+export function AccountPage({ billingEnabled = false }: { billingEnabled?: boolean }) {
   const { locale } = useLocale();
   const { openLogin } = useAuthDialog();
   const session = authClient.useSession();
@@ -91,6 +92,12 @@ export function AccountPage() {
         <AccountSection title={t(locale, 'account.profile.sectionTitle')}>
           <AccountProfile user={user} />
         </AccountSection>
+
+        {billingEnabled ? (
+          <AccountSection title={t(locale, 'account.subscription.sectionTitle')}>
+            <AccountSubscription />
+          </AccountSection>
+        ) : null}
 
         <AccountSection title={t(locale, 'account.password.sectionTitle')}>
           {linkedAccountsQuery.isError ? (

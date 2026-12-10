@@ -37,7 +37,7 @@ export default async function PricingRoute() {
 
   return (
     <div className="relative z-10 flex min-h-full flex-1 flex-col">
-      <SiteNav />
+      <SiteNav billingEnabled={env.BILLING_ENABLED} />
       <PricingPage quotas={quotas} />
     </div>
   );

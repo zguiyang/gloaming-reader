@@ -1,6 +1,6 @@
 'use client';
 
-import { LogOutIcon, Settings, Settings2, UserCircleIcon } from 'lucide-react';
+import { CreditCard, LogOutIcon, Settings, Settings2, UserCircleIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { ADMIN_ROUTES, AUTH_ADMIN_ROLE, AUTH_ROUTES } from '@/constants';
+import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
 import { authClient, resolveAuthErrorMessage } from '@/lib/auth';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
@@ -65,6 +66,7 @@ type AccountMenuProps = {
   initial: string;
   image: string | null;
   isAdmin: boolean;
+  billingEnabled?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSignOut: () => void;
@@ -83,6 +85,7 @@ export function AccountMenu({
   initial,
   image,
   isAdmin,
+  billingEnabled = false,
   open,
   onOpenChange,
   onSignOut,
@@ -91,6 +94,10 @@ export function AccountMenu({
   const router = useRouter();
   const { locale, setLocale, localeOptions } = useLocale();
   const navCopy = getNavCopy(locale);
+  const subscriptionQuery = useBillingSubscriptionQuery(billingEnabled);
+  const subscriptionPlan = subscriptionQuery.data?.plan ?? null;
+  const planBadge =
+    subscriptionPlan && subscriptionPlan !== 'free' ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
   const accountAriaLabel = t(locale, 'nav.accountMenuAria', {
     username,
     email,
@@ -106,14 +113,14 @@ export function AccountMenu({
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
         className={cn(
-          'flex size-9 items-center justify-center overflow-hidden rounded-full',
+          'flex size-9 items-center justify-center rounded-full',
           'outline-none transition-opacity duration-300 ease-out-soft hover:opacity-90',
           'focus-visible:ring-3 focus-visible:ring-ring/50',
           triggerClassName,
         )}
         aria-label={accountAriaLabel}
       >
-        <UserAvatar image={image} initial={initial} sizeClass="size-9 text-sm" />
+        <UserAvatar image={image} initial={initial} sizeClass="size-9 text-sm" badge={planBadge} />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         sideOffset={8}
@@ -125,7 +132,7 @@ export function AccountMenu({
         )}
       >
         <div className="flex items-center gap-3 px-2.5 py-2.5">
-          <UserAvatar image={image} initial={initial} sizeClass="size-10 text-sm" />
+          <UserAvatar image={image} initial={initial} sizeClass="size-10 text-sm" badge={planBadge} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium text-foreground">{username}</div>
             <div className="truncate text-xs text-muted-foreground">{email}</div>
@@ -169,6 +176,19 @@ export function AccountMenu({
           <UserCircleIcon className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
           {t(locale, 'nav.accountCenter')}
         </DropdownMenuItem>
+        {billingEnabled ? (
+          <DropdownMenuItem
+            className={cn(
+              'flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm',
+              'text-foreground outline-none select-none',
+              'data-highlighted:bg-muted',
+            )}
+            onClick={() => goTo('/pricing')}
+          >
+            <CreditCard className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+            {t(locale, 'nav.subscription')}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           className={cn(
             'flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm',

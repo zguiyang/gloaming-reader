@@ -15,6 +15,7 @@ type MoreUserHeaderProps = {
   initial: string;
   image: string | null;
   isSignedIn: boolean;
+  planBadge?: string | null;
   onSignOut: () => void;
   onSignIn: () => void;
 };
@@ -25,6 +26,7 @@ export function MoreUserHeader({
   initial,
   image,
   isSignedIn,
+  planBadge = null,
   onSignOut,
   onSignIn,
 }: MoreUserHeaderProps) {
@@ -34,7 +36,7 @@ export function MoreUserHeader({
     <header
       className={cn('flex items-center gap-3 border-b border-border/60 pb-5', 'md:max-w-lg md:mx-auto md:w-full')}
     >
-      <UserAvatar image={image} initial={initial} sizeClass="size-12 text-base" />
+      <UserAvatar image={image} initial={initial} sizeClass="size-12 text-base" badge={planBadge} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-medium text-foreground">{username}</p>
         <p className="truncate text-sm text-muted-foreground">{email || '\u00a0'}</p>
