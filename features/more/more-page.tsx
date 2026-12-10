@@ -1,6 +1,6 @@
 'use client';
 
-import { CreditCard, Settings, UserCircleIcon } from 'lucide-react';
+import { CreditCard, Gauge, Settings, UserCircleIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
@@ -89,6 +89,13 @@ export function MorePage({ billingEnabled = false }: { billingEnabled?: boolean 
               href="/pricing"
               icon={<CreditCard className="size-5" strokeWidth={1.5} aria-hidden />}
               label={t(locale, 'nav.subscription')}
+            />
+          ) : null}
+          {billingEnabled ? (
+            <MoreMenuRow
+              href="/usage"
+              icon={<Gauge className="size-5" strokeWidth={1.5} aria-hidden />}
+              label={t(locale, 'nav.usage')}
             />
           ) : null}
         </ul>

@@ -60,12 +60,32 @@
     "localeEnUS": "English",
     "defaultReaderName": "Reader",
     "accountMenuAria": "{username}, {email}, {account}",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "usage": "Usage"
   },
   "more": {
     "accountSettings": "Account settings",
     "menuAria": "More menu",
     "metaTitle": "More · Gloaming Reader"
+  },
+  "usage": {
+    "metaTitle": "Usage · Gloaming Reader",
+    "title": "Usage",
+    "viewPlans": "View plans",
+    "today": "Today",
+    "month": "This month",
+    "shelf": "Shelf",
+    "metrics": {
+      "aiMessages": "AI messages",
+      "ttsCharacters": "Speech synthesis",
+      "books": "Saved books"
+    },
+    "resetToday": "Resets today at {time}",
+    "resetTomorrow": "Resets tomorrow at {time}",
+    "resetAt": "Resets on {datetime}",
+    "resetOnFirstUse": "Starts counting on first use",
+    "booksNote": "Includes personal uploads and saved books",
+    "loadFailed": "Couldn't load usage data"
   },
   "settings": {
     "title": "Reading settings",
@@ -246,6 +266,7 @@
     "subscription": {
       "sectionTitle": "Subscription",
       "viewPlans": "View plans",
+      "viewUsage": "Usage",
       "manage": "Manage plan"
     },
     "password": {

@@ -44,14 +44,24 @@ export function AccountSubscription() {
         <p className="text-sm font-medium text-foreground">{planName}</p>
         {statusLine ? <p className="mt-1 text-sm text-muted-foreground">{statusLine}</p> : null}
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        className="h-10 shrink-0 rounded-[8px] px-4"
-        onClick={() => router.push('/pricing')}
-      >
-        {t(locale, plan === 'free' ? 'account.subscription.viewPlans' : 'account.subscription.manage')}
-      </Button>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-10 rounded-[8px] px-4 text-muted-foreground"
+          onClick={() => router.push('/usage')}
+        >
+          {t(locale, 'account.subscription.viewUsage')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-10 shrink-0 rounded-[8px] px-4"
+          onClick={() => router.push('/pricing')}
+        >
+          {t(locale, plan === 'free' ? 'account.subscription.viewPlans' : 'account.subscription.manage')}
+        </Button>
+      </div>
     </div>
   );
 }

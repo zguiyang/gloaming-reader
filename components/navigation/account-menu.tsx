@@ -1,6 +1,6 @@
 'use client';
 
-import { CreditCard, LogOutIcon, Settings, Settings2, UserCircleIcon } from 'lucide-react';
+import { CreditCard, Gauge, LogOutIcon, Settings, Settings2, UserCircleIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -199,6 +199,19 @@ export function AccountMenu({
           >
             <CreditCard className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
             {t(locale, 'nav.subscription')}
+          </DropdownMenuItem>
+        ) : null}
+        {billingEnabled ? (
+          <DropdownMenuItem
+            className={cn(
+              'flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm',
+              'text-foreground outline-none select-none',
+              'data-highlighted:bg-muted',
+            )}
+            onClick={() => goTo('/usage')}
+          >
+            <Gauge className="size-4 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+            {t(locale, 'nav.usage')}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem

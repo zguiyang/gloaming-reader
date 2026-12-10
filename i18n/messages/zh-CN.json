@@ -60,12 +60,32 @@
     "localeEnUS": "English",
     "defaultReaderName": "读者",
     "accountMenuAria": "{username}，{email}，{account}",
-    "subscription": "订阅套餐"
+    "subscription": "订阅套餐",
+    "usage": "用量"
   },
   "more": {
     "accountSettings": "账户设置",
     "menuAria": "更多菜单",
     "metaTitle": "更多 · Gloaming Reader"
+  },
+  "usage": {
+    "metaTitle": "用量 · Gloaming Reader",
+    "title": "用量",
+    "viewPlans": "查看套餐",
+    "today": "今日",
+    "month": "本月",
+    "shelf": "书架",
+    "metrics": {
+      "aiMessages": "AI 消息",
+      "ttsCharacters": "语音合成",
+      "books": "已存书籍"
+    },
+    "resetToday": "重置于今天 {time}",
+    "resetTomorrow": "重置于明天 {time}",
+    "resetAt": "重置于 {datetime}",
+    "resetOnFirstUse": "首次使用后开始计时",
+    "booksNote": "包含个人上传与收藏的书",
+    "loadFailed": "用量数据加载失败"
   },
   "settings": {
     "title": "阅读设置",
@@ -246,6 +266,7 @@
     "subscription": {
       "sectionTitle": "订阅",
       "viewPlans": "查看套餐",
+      "viewUsage": "用量",
       "manage": "管理订阅"
     },
     "password": {
