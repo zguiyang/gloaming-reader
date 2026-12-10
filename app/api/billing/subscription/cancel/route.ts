@@ -6,6 +6,8 @@ import { withApiError } from '@/server/infra/http/next-route';
 
 export const dynamic = 'force-dynamic';
 
+export const runtime = 'nodejs';
+
 export const POST = withApiError(async (request: Request) => {
   assertBillingEnabled();
   const identity = await requireIdentity(request);

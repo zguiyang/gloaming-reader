@@ -2,11 +2,15 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
 import {
+  billingCycleSchema,
   billingPlanIdSchema,
   planQuotasSchema,
+  subscriptionProviderSchema,
   subscriptionStatusSchema,
+  type BillingCycle,
   type BillingPlanId,
   type PlanQuotas,
+  type SubscriptionProvider,
   type SubscriptionStatus,
 } from '@/shared/billing';
 
@@ -14,6 +18,7 @@ import { subscription as subscriptionTable } from '@/server/db';
 import { getRedis } from '@/server/infra/cache';
 import { db } from '@/server/infra/db';
 import { createLogger } from '@/server/infra/logging/logger';
+import { inferBillingCycle } from './cycle.ts';
 import { getPlanQuotas } from './plan-config.ts';
 import { resolvePlanFromSubscription } from './plan-window.ts';
 
@@ -21,18 +26,22 @@ export type Entitlements = {
   plan: BillingPlanId;
   quotas: PlanQuotas;
   status: SubscriptionStatus | null;
+  provider: SubscriptionProvider | null;
+  cycle: BillingCycle | null;
   periodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
 };
 
 const entitlementLogger = createLogger('BillingEntitlements');
-const CACHE_KEY_PREFIX = 'gloaming:billing:entitlements:';
+const CACHE_KEY_PREFIX = 'gloaming:billing:entitlements:v2:';
 const CACHE_TTL_SECONDS = 60;
 
 const cachedEntitlementsSchema = z.object({
   plan: billingPlanIdSchema,
   quotas: planQuotasSchema,
   status: subscriptionStatusSchema.nullable(),
+  provider: subscriptionProviderSchema.nullable(),
+  cycle: billingCycleSchema.nullable(),
   periodEnd: z.union([z.string(), z.date()]).nullable(),
   cancelAtPeriodEnd: z.boolean(),
 });
@@ -57,6 +66,8 @@ async function freeEntitlements(): Promise<Entitlements> {
     plan: 'free',
     quotas: quotas.free,
     status: null,
+    provider: null,
+    cycle: null,
     periodEnd: null,
     cancelAtPeriodEnd: false,
   };
@@ -79,8 +90,12 @@ async function readEntitlementsFromDb(userId: string): Promise<Entitlements> {
 
   const plan = billingPlanIdSchema.safeParse(row.plan);
   const status = subscriptionStatusSchema.safeParse(row.status);
-  if (!plan.success || !status.success) {
-    entitlementLogger.warn({ userId, plan: row.plan, status: row.status }, 'Unrecognized subscription row');
+  const provider = subscriptionProviderSchema.safeParse(row.provider);
+  if (!plan.success || !status.success || !provider.success) {
+    entitlementLogger.warn(
+      { userId, plan: row.plan, status: row.status, provider: row.provider },
+      'Unrecognized subscription row',
+    );
     return freeEntitlements();
   }
 
@@ -93,6 +108,8 @@ async function readEntitlementsFromDb(userId: string): Promise<Entitlements> {
     plan: effective.plan,
     quotas: quotas[effective.plan],
     status: status.data,
+    provider: provider.data,
+    cycle: inferBillingCycle(row.currentPeriodStart, row.currentPeriodEnd),
     periodEnd: effective.periodEnd,
     cancelAtPeriodEnd: row.cancelAtPeriodEnd,
   };
