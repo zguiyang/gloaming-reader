@@ -53,7 +53,7 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 
-export const SUBSCRIPTION_PROVIDERS = ['manual', 'mor'] as const;
+export const SUBSCRIPTION_PROVIDERS = ['manual', 'mor', 'stub'] as const;
 
 export type SubscriptionProvider = (typeof SUBSCRIPTION_PROVIDERS)[number];
 
@@ -126,3 +126,27 @@ export const grantSubscriptionBodySchema = z.object({
 });
 
 export type GrantSubscriptionBody = z.infer<typeof grantSubscriptionBodySchema>;
+
+export const BILLING_CYCLES = ['monthly', 'yearly'] as const;
+
+export type BillingCycle = (typeof BILLING_CYCLES)[number];
+
+export const billingCycleSchema = z.enum(BILLING_CYCLES);
+
+/** Self-serve checkout for the signed-in user (stub until the payment adapter lands). */
+export const subscriptionCheckoutBodySchema = z.object({
+  plan: paidPlanIdSchema,
+  cycle: billingCycleSchema,
+});
+
+export type SubscriptionCheckoutBody = z.infer<typeof subscriptionCheckoutBodySchema>;
+
+/** Effective plan state of the signed-in user, as rendered by /pricing. */
+export const billingSubscriptionStateSchema = z.object({
+  plan: billingPlanIdSchema,
+  status: subscriptionStatusSchema.nullable(),
+  periodEnd: viewDateSchema.nullable(),
+  cancelAtPeriodEnd: z.boolean(),
+});
+
+export type BillingSubscriptionState = z.infer<typeof billingSubscriptionStateSchema>;

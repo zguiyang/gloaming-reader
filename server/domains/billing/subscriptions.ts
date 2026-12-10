@@ -3,8 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { desc, eq, ilike, or } from 'drizzle-orm';
 
 import type {
+  BillingCycle,
   BillingPlanId,
+  BillingSubscriptionState,
   GrantSubscriptionBody,
+  PaidPlanId,
   SubscriptionAdminList,
   SubscriptionAdminRow,
   SubscriptionProvider,
@@ -17,7 +20,7 @@ import { db } from '@/server/infra/db';
 import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError, NotFoundError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
-import { invalidateEntitlements } from './entitlements.ts';
+import { getEntitlements, invalidateEntitlements } from './entitlements.ts';
 
 const SUBSCRIPTION_LIST_LIMIT = 50;
 
@@ -144,4 +147,68 @@ export async function revokeSubscription(subscriptionId: string): Promise<void> 
 
   await db.delete(subscriptionTable).where(eq(subscriptionTable.id, subscriptionId));
   await invalidateEntitlements(row.userId);
+}
+
+const CYCLE_DAYS: Record<BillingCycle, number> = { monthly: 30, yearly: 365 };
+
+/** Effective plan of the signed-in user, for the self-serve /pricing surfaces. */
+export async function getUserBillingState(userId: string): Promise<BillingSubscriptionState> {
+  const entitlements = await getEntitlements(userId);
+  return {
+    plan: entitlements.plan,
+    status: entitlements.status,
+    periodEnd: entitlements.periodEnd,
+    cancelAtPeriodEnd: entitlements.cancelAtPeriodEnd,
+  };
+}
+
+/**
+ * Stub checkout: activates the paid plan for one cycle without any charge.
+ * The payment-platform adapter replaces this call with provider webhooks —
+ * everything downstream (entitlements, quotas) already works off this table.
+ */
+export async function startSubscriptionCheckout(
+  userId: string,
+  input: { plan: PaidPlanId; cycle: BillingCycle },
+): Promise<BillingSubscriptionState> {
+  const now = new Date();
+  const updateValues = {
+    plan: input.plan,
+    status: 'active',
+    provider: 'stub',
+    providerCustomerId: null,
+    providerSubscriptionId: null,
+    currentPeriodStart: now,
+    currentPeriodEnd: new Date(now.getTime() + CYCLE_DAYS[input.cycle] * 86_400_000),
+    cancelAtPeriodEnd: false,
+    updatedAt: now,
+  };
+  await db
+    .insert(subscriptionTable)
+    .values({ id: randomUUID(), userId, ...updateValues })
+    .onConflictDoUpdate({ target: subscriptionTable.userId, set: updateValues });
+
+  await invalidateEntitlements(userId);
+  return getUserBillingState(userId);
+}
+
+/** User-initiated cancel: paid perks remain until the current period ends. */
+export async function cancelUserSubscription(userId: string): Promise<BillingSubscriptionState> {
+  const rows = await db
+    .select({ id: subscriptionTable.id })
+    .from(subscriptionTable)
+    .where(eq(subscriptionTable.userId, userId))
+    .limit(1);
+  if (!rows[0]) {
+    throw new NotFoundError(ERROR_CODES.BILLING.SUBSCRIPTION_NOT_FOUND);
+  }
+
+  const now = new Date();
+  await db
+    .update(subscriptionTable)
+    .set({ status: 'canceled', cancelAtPeriodEnd: true, updatedAt: now })
+    .where(eq(subscriptionTable.userId, userId));
+
+  await invalidateEntitlements(userId);
+  return getUserBillingState(userId);
 }
