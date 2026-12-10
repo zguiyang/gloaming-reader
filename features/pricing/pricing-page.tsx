@@ -53,8 +53,6 @@ const FAQ_ITEMS = ['refund', 'cancel', 'quota', 'byok', 'yearly', 'selfHost', 'p
 
 type CardAction = 'current' | 'upgrade' | 'downgrade' | 'switch';
 
-type CheckoutProvider = 'stub' | 'waffo';
-
 const PENDING_CHECKOUT_STORAGE_KEY = 'gloaming.pricing.pendingCheckout';
 const PENDING_CHECKOUT_TTL_MS = 10 * 60_000;
 
@@ -124,13 +122,7 @@ function formatPeriodEnd(value: string | Date, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }
 
-export function PricingPage({
-  quotas,
-  billingProvider,
-}: {
-  quotas: Record<BillingPlanId, PlanQuotas>;
-  billingProvider: CheckoutProvider;
-}) {
+export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuotas> }) {
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const { openLogin } = useAuthDialog();
@@ -141,7 +133,6 @@ export function PricingPage({
   const [checkoutTarget, setCheckoutTarget] = useState<PaidPlanId | null>(null);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
 
-  const isHostedCheckout = billingProvider === 'waffo';
   const subscriptionQuery = useBillingSubscriptionQuery(Boolean(user));
 
   const billingState = subscriptionQuery.data ?? null;
@@ -155,12 +146,6 @@ export function PricingPage({
   const subscribeMutation = useMutation({
     mutationFn: subscribeToPlan,
     onSuccess: (result) => {
-      if (result.mode === 'activated') {
-        queryClient.setQueryData(pricingQueryKey.subscription, result.subscription);
-        toast.success(t(locale, 'pricing.checkout.success'));
-        setCheckoutTarget(null);
-        return;
-      }
       window.location.assign(result.checkoutUrl);
     },
     onError: (error) => toast.error(formatApiError(error)),
@@ -194,8 +179,7 @@ export function PricingPage({
   const checkoutAction = checkoutTarget ? getCardAction(checkoutTarget, cycle, currentPlan, currentCycle) : 'upgrade';
   const isCheckoutDowngrade = checkoutAction === 'downgrade';
   const isCheckoutSwitch = checkoutAction === 'switch';
-  const isPlanChange =
-    isHostedCheckout && billingState?.provider === 'waffo' && currentPlan !== null && currentPlan !== 'free';
+  const isPlanChange = billingState?.provider === 'waffo' && currentPlan !== null && currentPlan !== 'free';
 
   function planName(plan: BillingPlanId): string {
     return t(locale, `pricing.plans.${plan}.name`);
@@ -302,7 +286,7 @@ export function PricingPage({
                   <p className="text-sm text-muted-foreground">
                     {t(locale, 'pricing.canceledNote', { date: periodEndLabel })}
                   </p>
-                  {isHostedCheckout && billingState?.provider === 'waffo' ? (
+                  {billingState?.provider === 'waffo' ? (
                     <a
                       href="/api/billing/portal"
                       className={buttonVariants({ variant: 'outline', className: 'h-9 rounded-lg px-4' })}
@@ -313,7 +297,7 @@ export function PricingPage({
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  {isHostedCheckout && billingState?.provider === 'waffo' ? (
+                  {billingState?.provider === 'waffo' ? (
                     <a
                       href="/api/billing/portal"
                       className={buttonVariants({ variant: 'ghost', className: 'h-9 rounded-lg px-4' })}
@@ -492,7 +476,7 @@ export function PricingPage({
                 })}
           </DialogTitle>
           <DialogDescription className="mt-1 text-sm text-muted-foreground">
-            {isHostedCheckout && isPlanChange
+            {isPlanChange
               ? t(locale, 'pricing.checkout.changeSummary', {
                   cycle: t(locale, `pricing.billing.${cycle}`),
                 })
@@ -505,9 +489,7 @@ export function PricingPage({
                 })}
           </DialogDescription>
           <p className="mt-4 rounded-xl border border-border bg-secondary/60 px-4 py-3 text-sm leading-6 text-muted-foreground">
-            {isHostedCheckout
-              ? t(locale, isPlanChange ? 'pricing.checkout.planChangeNote' : 'pricing.checkout.hostedNote')
-              : t(locale, 'pricing.checkout.stubNote')}
+            {t(locale, isPlanChange ? 'pricing.checkout.planChangeNote' : 'pricing.checkout.hostedNote')}
           </p>
           <div className="mt-5 flex justify-end gap-3">
             <Button
@@ -529,16 +511,7 @@ export function PricingPage({
                 }
               }}
             >
-              {isHostedCheckout
-                ? t(locale, 'pricing.checkout.continue')
-                : t(
-                    locale,
-                    isCheckoutSwitch
-                      ? 'pricing.checkout.confirmSwitch'
-                      : isCheckoutDowngrade
-                        ? 'pricing.checkout.confirmDowngrade'
-                        : 'pricing.checkout.confirmUpgrade',
-                  )}
+              {t(locale, 'pricing.checkout.continue')}
             </Button>
           </div>
         </DialogContent>

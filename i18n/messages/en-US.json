@@ -446,15 +446,10 @@
       "titleSwitch": "Switch to {cycle} billing",
       "summary": "{cycle} · {price}",
       "changeSummary": "{cycle} billing. Upgrades are prorated and immediate; downgrades take effect at the next renewal.",
-      "stubNote": "Payments aren't connected yet: changes take effect immediately with no charge.",
       "hostedNote": "You'll continue to Waffo's secure checkout. Payment, invoices, and taxes are handled there.",
       "planChangeNote": "Waffo shows the final prorated amount before you confirm. If renewal is less than 24 hours away, the change applies to the next period.",
       "cancel": "Cancel",
-      "continue": "Continue",
-      "confirmUpgrade": "Confirm upgrade",
-      "confirmDowngrade": "Confirm downgrade",
-      "confirmSwitch": "Confirm switch",
-      "success": "Plan updated"
+      "continue": "Continue"
     },
     "return": {
       "metaTitle": "Subscription · Gloaming Reader",
@@ -1068,7 +1063,6 @@
         "providers": {
           "manual": "Manual",
           "mor": "MOR",
-          "stub": "Demo",
           "waffo": "Waffo"
         }
       }

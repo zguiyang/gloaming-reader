@@ -446,15 +446,10 @@
       "titleSwitch": "切换为{cycle}付费",
       "summary": "{cycle} · {price}",
       "changeSummary": "{cycle}付费。升级会按剩余时间折算并立即生效；降级在下次续费时生效。",
-      "stubNote": "支付渠道尚未接入：确认后立即生效，不会产生扣款。",
       "hostedNote": "接下来前往 Waffo 的安全收银台，付款、发票与税费均在那里处理。",
       "planChangeNote": "Waffo 会在你确认前显示折算后的最终金额。若距续费不足 24 小时，变更将顺延到下一个周期。",
       "cancel": "取消",
-      "continue": "继续",
-      "confirmUpgrade": "确认升级",
-      "confirmDowngrade": "确认降级",
-      "confirmSwitch": "确认切换",
-      "success": "套餐已更新"
+      "continue": "继续"
     },
     "return": {
       "metaTitle": "订阅 · Gloaming Reader",
@@ -1068,7 +1063,6 @@
         "providers": {
           "manual": "手动",
           "mor": "MOR",
-          "stub": "演示",
           "waffo": "Waffo"
         }
       }
