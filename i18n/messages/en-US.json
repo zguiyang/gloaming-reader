@@ -464,8 +464,8 @@
           "a": "Daily quotas reset the next day and never trigger extra charges. Reading stays available; only AI assistance and speech synthesis pause. Cached speech remains free to play."
         },
         "byok": {
-          "q": "Does bringing my own API key change anything?",
-          "a": "With your own LLM API key, AI requests don't count against the daily quota."
+          "q": "Can I use my own API key?",
+          "a": "On Pro and above, you can plug in your own LLM API key; AI requests then don’t count against the daily quota."
         },
         "yearly": {
           "q": "How does yearly billing work?",
