@@ -48,15 +48,7 @@ const apiEnvSchema = commonEnvSchema.extend({
   MAIL_FROM_ADDRESS: z.string().email(),
   MAIL_FROM_NAME: z.string().min(1),
 
-  /**
-   * Checkout adapter. `stub` activates plans locally without a charge and is
-   * for development only; production billing must use the Waffo Pancake MoR.
-   */
-  BILLING_PROVIDER: z.preprocess(
-    (value) => (value === '' || value === undefined ? 'stub' : value),
-    z.enum(['stub', 'waffo']),
-  ),
-
+  /** Waffo Pancake (Merchant of Record) billing configuration. */
   WAFFO_MERCHANT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   WAFFO_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   WAFFO_STORE_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
@@ -79,15 +71,7 @@ const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
     });
   }
 
-  if (config.BILLING_ENABLED && config.NODE_ENV === 'production' && config.BILLING_PROVIDER !== 'waffo') {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['BILLING_PROVIDER'],
-      message: 'must be "waffo" in production',
-    });
-  }
-
-  if (config.BILLING_ENABLED && config.BILLING_PROVIDER === 'waffo') {
+  if (config.BILLING_ENABLED) {
     const required = [
       'WAFFO_MERCHANT_ID',
       'WAFFO_PRIVATE_KEY',
@@ -102,7 +86,7 @@ const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           path: [key],
-          message: 'is required when BILLING_PROVIDER is "waffo"',
+          message: 'is required when BILLING_ENABLED is true',
         });
       }
     }

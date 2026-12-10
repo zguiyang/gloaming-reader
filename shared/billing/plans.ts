@@ -53,7 +53,7 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 
-export const SUBSCRIPTION_PROVIDERS = ['manual', 'mor', 'stub', 'waffo'] as const;
+export const SUBSCRIPTION_PROVIDERS = ['manual', 'mor', 'waffo'] as const;
 
 export type SubscriptionProvider = (typeof SUBSCRIPTION_PROVIDERS)[number];
 
@@ -133,7 +133,7 @@ export type BillingCycle = (typeof BILLING_CYCLES)[number];
 
 export const billingCycleSchema = z.enum(BILLING_CYCLES);
 
-/** Self-serve checkout for the signed-in user (stub until the payment adapter lands). */
+/** Self-serve checkout for the signed-in user. */
 export const subscriptionCheckoutBodySchema = z.object({
   plan: paidPlanIdSchema,
   cycle: billingCycleSchema,
@@ -153,14 +153,10 @@ export const billingSubscriptionStateSchema = z.object({
 
 export type BillingSubscriptionState = z.infer<typeof billingSubscriptionStateSchema>;
 
-/**
- * Checkout either hands the browser to a hosted payment page or, for the
- * local stub adapter, activates the plan directly.
- */
-export const billingCheckoutResultSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('redirect'), checkoutUrl: z.string().url() }),
-  z.object({ mode: z.literal('activated'), subscription: billingSubscriptionStateSchema }),
-]);
+/** Checkout hands the browser to the provider's hosted payment page. */
+export const billingCheckoutResultSchema = z.object({
+  checkoutUrl: z.string().url(),
+});
 
 export type BillingCheckoutResult = z.infer<typeof billingCheckoutResultSchema>;
 

@@ -84,28 +84,15 @@ describe('billing plan contracts', () => {
     };
     expect(billingSubscriptionStateSchema.safeParse(state).success).toBe(true);
     expect(billingSubscriptionStateSchema.safeParse({ ...state, provider: 'stripe' }).success).toBe(false);
+    expect(billingSubscriptionStateSchema.safeParse({ ...state, provider: 'stub' }).success).toBe(false);
     expect(billingSubscriptionStateSchema.safeParse({ ...state, plan: 'free', provider: null }).success).toBe(true);
   });
 
-  it('parses both checkout outcomes and rejects incomplete ones', () => {
-    expect(
-      billingCheckoutResultSchema.safeParse({ mode: 'redirect', checkoutUrl: 'https://checkout.example.com/s/1' })
-        .success,
-    ).toBe(true);
-    expect(
-      billingCheckoutResultSchema.safeParse({
-        mode: 'activated',
-        subscription: {
-          plan: 'pro',
-          status: 'active',
-          provider: 'stub',
-          cycle: 'monthly',
-          periodEnd: new Date().toISOString(),
-          cancelAtPeriodEnd: false,
-        },
-      }).success,
-    ).toBe(true);
-    expect(billingCheckoutResultSchema.safeParse({ mode: 'redirect' }).success).toBe(false);
-    expect(billingCheckoutResultSchema.safeParse({ mode: 'activated', subscription: null }).success).toBe(false);
+  it('parses a hosted checkout result and rejects malformed ones', () => {
+    expect(billingCheckoutResultSchema.safeParse({ checkoutUrl: 'https://checkout.example.com/s/1' }).success).toBe(
+      true,
+    );
+    expect(billingCheckoutResultSchema.safeParse({}).success).toBe(false);
+    expect(billingCheckoutResultSchema.safeParse({ checkoutUrl: 'not-a-url' }).success).toBe(false);
   });
 });

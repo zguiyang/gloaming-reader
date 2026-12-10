@@ -19,7 +19,6 @@ import type {
 } from '@/shared/billing';
 
 import { subscription as subscriptionTable, user as userTable } from '@/server/db';
-import { env } from '@/server/infra/config/env';
 import { db } from '@/server/infra/db';
 import { createLogger } from '@/server/infra/logging/logger';
 import { HTTP_STATUS } from '@/server/shared/constants';
@@ -164,8 +163,6 @@ export async function revokeSubscription(subscriptionId: string): Promise<void> 
   await invalidateEntitlements(row.userId);
 }
 
-const CYCLE_DAYS: Record<BillingCycle, number> = { monthly: 30, yearly: 365 };
-
 async function findSubscriptionRow(userId: string): Promise<typeof subscriptionTable.$inferSelect | null> {
   const rows = await db.select().from(subscriptionTable).where(eq(subscriptionTable.userId, userId)).limit(1);
   return rows[0] ?? null;
@@ -202,7 +199,7 @@ async function createWaffoCheckout(
       language: toCashierLanguage(input.locale),
       metadata: { plan: input.plan, cycle: input.cycle, source: 'checkout' },
     });
-    return { mode: 'redirect', checkoutUrl };
+    return { checkoutUrl };
   } catch (error) {
     billingLogger.error(
       { status: waffoFailureStatus(error), plan: input.plan, cycle: input.cycle },
@@ -253,7 +250,7 @@ async function startWaffoCheckout(
           language: toCashierLanguage(input.locale),
           metadata: { plan: input.plan, cycle: input.cycle, source: 'plan_change' },
         });
-        return { mode: 'redirect', checkoutUrl };
+        return { checkoutUrl };
       } catch (error) {
         billingLogger.error(
           {
@@ -275,34 +272,12 @@ async function startWaffoCheckout(
   return createWaffoCheckout(userId, input);
 }
 
-/** Self-serve checkout; the adapter decides between local activation and a hosted redirect. */
+/** Self-serve checkout; paid plans always go through the Waffo hosted checkout. */
 export async function startSubscriptionCheckout(
   userId: string,
   input: { plan: PaidPlanId; cycle: BillingCycle; email: string; locale: Locale },
 ): Promise<BillingCheckoutResult> {
-  if (env.BILLING_PROVIDER === 'waffo') {
-    return startWaffoCheckout(userId, input);
-  }
-
-  const now = new Date();
-  const updateValues = {
-    plan: input.plan,
-    status: 'active',
-    provider: 'stub',
-    providerCustomerId: null,
-    providerSubscriptionId: null,
-    currentPeriodStart: now,
-    currentPeriodEnd: new Date(now.getTime() + CYCLE_DAYS[input.cycle] * 86_400_000),
-    cancelAtPeriodEnd: false,
-    updatedAt: now,
-  };
-  await db
-    .insert(subscriptionTable)
-    .values({ id: randomUUID(), userId, ...updateValues })
-    .onConflictDoUpdate({ target: subscriptionTable.userId, set: updateValues });
-
-  await invalidateEntitlements(userId);
-  return { mode: 'activated', subscription: await getUserBillingState(userId) };
+  return startWaffoCheckout(userId, input);
 }
 
 async function cancelWaffoSubscription(

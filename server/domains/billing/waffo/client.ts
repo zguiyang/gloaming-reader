@@ -16,10 +16,6 @@ type WaffoConfig = {
 
 let client: WaffoPancake | null = null;
 
-export function isWaffoBillingProvider(): boolean {
-  return env.BILLING_ENABLED && env.BILLING_PROVIDER === 'waffo';
-}
-
 export function requireWaffoConfig(): WaffoConfig {
   const { WAFFO_MERCHANT_ID, WAFFO_PRIVATE_KEY, WAFFO_STORE_ID } = env;
   if (!WAFFO_MERCHANT_ID || !WAFFO_PRIVATE_KEY || !WAFFO_STORE_ID) {

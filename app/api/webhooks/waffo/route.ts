@@ -1,6 +1,5 @@
 import { assertBillingEnabled } from '@/server/domains/billing/guard';
 import { handleWaffoWebhook } from '@/server/domains/billing/waffo/webhooks';
-import { env } from '@/server/infra/config/env';
 import { createLogger } from '@/server/infra/logging/logger';
 import { withApiError } from '@/server/infra/http/next-route';
 
@@ -12,9 +11,6 @@ const webhookLogger = createLogger('WaffoWebhookRoute');
 
 export const POST = withApiError(async (request: Request) => {
   assertBillingEnabled();
-  if (env.BILLING_PROVIDER !== 'waffo') {
-    return Response.json({ error: 'billing provider unavailable' }, { status: 503 });
-  }
 
   const rawBody = await request.text();
   const signature = request.headers.get('x-waffo-signature');
