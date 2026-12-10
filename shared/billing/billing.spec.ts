@@ -4,6 +4,8 @@ import {
   BILLING_PLAN_IDS,
   DEFAULT_PLAN_QUOTAS,
   PLAN_DISPLAY_PRICES,
+  billingCheckoutResultSchema,
+  billingSubscriptionStateSchema,
   grantSubscriptionBodySchema,
   planQuotasSchema,
   putPlanConfigsBodySchema,
@@ -69,5 +71,41 @@ describe('billing plan contracts', () => {
       updatedAt: new Date().toISOString(),
     });
     expect(parsed.success).toBe(true);
+  });
+
+  it('parses the billing state and rejects unknown providers', () => {
+    const state = {
+      plan: 'pro',
+      status: 'active',
+      provider: 'waffo',
+      cycle: 'monthly',
+      periodEnd: new Date().toISOString(),
+      cancelAtPeriodEnd: false,
+    };
+    expect(billingSubscriptionStateSchema.safeParse(state).success).toBe(true);
+    expect(billingSubscriptionStateSchema.safeParse({ ...state, provider: 'stripe' }).success).toBe(false);
+    expect(billingSubscriptionStateSchema.safeParse({ ...state, plan: 'free', provider: null }).success).toBe(true);
+  });
+
+  it('parses both checkout outcomes and rejects incomplete ones', () => {
+    expect(
+      billingCheckoutResultSchema.safeParse({ mode: 'redirect', checkoutUrl: 'https://checkout.example.com/s/1' })
+        .success,
+    ).toBe(true);
+    expect(
+      billingCheckoutResultSchema.safeParse({
+        mode: 'activated',
+        subscription: {
+          plan: 'pro',
+          status: 'active',
+          provider: 'stub',
+          cycle: 'monthly',
+          periodEnd: new Date().toISOString(),
+          cancelAtPeriodEnd: false,
+        },
+      }).success,
+    ).toBe(true);
+    expect(billingCheckoutResultSchema.safeParse({ mode: 'redirect' }).success).toBe(false);
+    expect(billingCheckoutResultSchema.safeParse({ mode: 'activated', subscription: null }).success).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 export type {
+  BillingCheckoutResult,
   BillingCycle,
   BillingPlanConfigList,
   BillingPlanId,
@@ -22,6 +23,7 @@ export type {
 export {
   BILLING_CYCLES,
   BILLING_PLAN_IDS,
+  billingCheckoutResultSchema,
   billingCycleSchema,
   billingPlanConfigListSchema,
   billingPlanIdSchema,

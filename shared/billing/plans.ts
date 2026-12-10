@@ -53,7 +53,7 @@ export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
 export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
 
-export const SUBSCRIPTION_PROVIDERS = ['manual', 'mor', 'stub'] as const;
+export const SUBSCRIPTION_PROVIDERS = ['manual', 'mor', 'stub', 'waffo'] as const;
 
 export type SubscriptionProvider = (typeof SUBSCRIPTION_PROVIDERS)[number];
 
@@ -145,11 +145,24 @@ export type SubscriptionCheckoutBody = z.infer<typeof subscriptionCheckoutBodySc
 export const billingSubscriptionStateSchema = z.object({
   plan: billingPlanIdSchema,
   status: subscriptionStatusSchema.nullable(),
+  provider: subscriptionProviderSchema.nullable(),
+  cycle: billingCycleSchema.nullable(),
   periodEnd: viewDateSchema.nullable(),
   cancelAtPeriodEnd: z.boolean(),
 });
 
 export type BillingSubscriptionState = z.infer<typeof billingSubscriptionStateSchema>;
+
+/**
+ * Checkout either hands the browser to a hosted payment page or, for the
+ * local stub adapter, activates the plan directly.
+ */
+export const billingCheckoutResultSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('redirect'), checkoutUrl: z.string().url() }),
+  z.object({ mode: z.literal('activated'), subscription: billingSubscriptionStateSchema }),
+]);
+
+export type BillingCheckoutResult = z.infer<typeof billingCheckoutResultSchema>;
 
 /** One metered quota window (day/month) as rendered by /usage. */
 export const quotaUsageSchema = z.object({
