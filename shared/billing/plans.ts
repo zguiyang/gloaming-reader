@@ -150,3 +150,24 @@ export const billingSubscriptionStateSchema = z.object({
 });
 
 export type BillingSubscriptionState = z.infer<typeof billingSubscriptionStateSchema>;
+
+/** One metered quota window (day/month) as rendered by /usage. */
+export const quotaUsageSchema = z.object({
+  used: z.number().int().min(0),
+  limit: z.number().int().min(0),
+  /** When the window resets; null while no window is open (never charged). */
+  resetAt: viewDateSchema.nullable(),
+});
+
+export type QuotaUsage = z.infer<typeof quotaUsageSchema>;
+
+/** Effective plan plus current consumption of every metered window. */
+export const billingUsageStateSchema = z.object({
+  plan: billingPlanIdSchema,
+  aiDaily: quotaUsageSchema,
+  ttsDaily: quotaUsageSchema,
+  ttsMonthly: quotaUsageSchema,
+  books: quotaUsageSchema,
+});
+
+export type BillingUsageState = z.infer<typeof billingUsageStateSchema>;

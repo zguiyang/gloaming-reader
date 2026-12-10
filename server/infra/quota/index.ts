@@ -79,6 +79,20 @@ export async function consumeQuotaPoints(
   }
 }
 
+/** Read the current window without charging it; null when no window is open. */
+export async function getQuotaConsumption(window: QuotaWindowName, key: string): Promise<QuotaConsumption | null> {
+  try {
+    const result = await getLimiter(window).get(key);
+    if (!result) {
+      return null;
+    }
+    return { consumedPoints: result.consumedPoints, msBeforeNext: result.msBeforeNext };
+  } catch (error) {
+    quotaLogger.error({ err: error, window }, 'Quota store unavailable');
+    throw new AppError(HTTP_STATUS.SERVICE_UNAVAILABLE, ERROR_CODES.RATE_LIMIT.UNAVAILABLE);
+  }
+}
+
 /** Best-effort compensation; a failed refund never fails the caller. */
 export async function refundQuotaPoints(window: QuotaWindowName, key: string, amount: number): Promise<void> {
   try {
