@@ -7,11 +7,13 @@ export function UserAvatar({
   initial,
   sizeClass,
   badge,
+  badgeTone = 'primary',
 }: {
   image: string | null;
   initial: string;
   sizeClass: string;
   badge?: string | null;
+  badgeTone?: 'primary' | 'muted';
 }) {
   const avatar: ReactNode = image ? (
     // eslint-disable-next-line @next/next/no-img-element -- remote avatar URL
@@ -39,7 +41,12 @@ export function UserAvatar({
   return (
     <span className="relative inline-flex shrink-0">
       {avatar}
-      <span className="absolute -top-1 -right-1.5 rounded-full bg-primary px-1.5 text-[9px] leading-4 font-semibold text-primary-foreground ring-2 ring-background">
+      <span
+        className={cn(
+          'absolute -top-1 -right-1.5 rounded-full px-1.5 text-[9px] leading-4 font-semibold ring-2 ring-background',
+          badgeTone === 'primary' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground',
+        )}
+      >
         {badge}
       </span>
     </span>

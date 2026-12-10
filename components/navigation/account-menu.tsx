@@ -96,8 +96,8 @@ export function AccountMenu({
   const navCopy = getNavCopy(locale);
   const subscriptionQuery = useBillingSubscriptionQuery(billingEnabled);
   const subscriptionPlan = subscriptionQuery.data?.plan ?? null;
-  const planBadge =
-    subscriptionPlan && subscriptionPlan !== 'free' ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
+  const planBadge = subscriptionPlan ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
+  const planBadgeTone = subscriptionPlan === 'free' ? 'muted' : 'primary';
   const accountAriaLabel = t(locale, 'nav.accountMenuAria', {
     username,
     email,
@@ -120,7 +120,13 @@ export function AccountMenu({
         )}
         aria-label={accountAriaLabel}
       >
-        <UserAvatar image={image} initial={initial} sizeClass="size-9 text-sm" badge={planBadge} />
+        <UserAvatar
+          image={image}
+          initial={initial}
+          sizeClass="size-9 text-sm"
+          badge={planBadge}
+          badgeTone={planBadgeTone}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         sideOffset={8}
@@ -132,7 +138,13 @@ export function AccountMenu({
         )}
       >
         <div className="flex items-center gap-3 px-2.5 py-2.5">
-          <UserAvatar image={image} initial={initial} sizeClass="size-10 text-sm" badge={planBadge} />
+          <UserAvatar
+            image={image}
+            initial={initial}
+            sizeClass="size-10 text-sm"
+            badge={planBadge}
+            badgeTone={planBadgeTone}
+          />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium text-foreground">{username}</div>
             <div className="truncate text-xs text-muted-foreground">{email}</div>

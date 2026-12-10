@@ -39,8 +39,8 @@ export function MorePage({ billingEnabled = false }: { billingEnabled?: boolean 
 
   const subscriptionQuery = useBillingSubscriptionQuery(billingEnabled && Boolean(user));
   const subscriptionPlan = subscriptionQuery.data?.plan ?? null;
-  const planBadge =
-    subscriptionPlan && subscriptionPlan !== 'free' ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
+  const planBadge = subscriptionPlan ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
+  const planBadgeTone = subscriptionPlan === 'free' ? 'muted' : 'primary';
 
   async function signOut() {
     const { error } = await authClient.signOut();
@@ -67,6 +67,7 @@ export function MorePage({ billingEnabled = false }: { billingEnabled?: boolean 
         image={image}
         isSignedIn={Boolean(user)}
         planBadge={planBadge}
+        planBadgeTone={planBadgeTone}
         onSignOut={() => void signOut()}
         onSignIn={() => openLogin()}
       />
