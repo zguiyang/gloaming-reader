@@ -150,6 +150,15 @@ export const ERROR_CODES = {
   BILLING: {
     USER_NOT_FOUND: 'api.errors.billing.userNotFound',
     SUBSCRIPTION_NOT_FOUND: 'api.errors.billing.subscriptionNotFound',
+    PROVIDER_NOT_CONFIGURED: 'api.errors.billing.providerNotConfigured',
+    CHECKOUT_FAILED: 'api.errors.billing.checkoutFailed',
+    CANCEL_FAILED: 'api.errors.billing.cancelFailed',
+    PORTAL_UNAVAILABLE: 'api.errors.billing.portalUnavailable',
+    PORTAL_FAILED: 'api.errors.billing.portalFailed',
+    MANUAL_SUBSCRIPTION: 'api.errors.billing.manualSubscription',
+    PLAN_CHANGE_UNAVAILABLE: 'api.errors.billing.planChangeUnavailable',
+    PLAN_CHANGE_WINDOW: 'api.errors.billing.planChangeWindow',
+    ALREADY_ON_PLAN: 'api.errors.billing.alreadyOnPlan',
   },
 } as const;
 
