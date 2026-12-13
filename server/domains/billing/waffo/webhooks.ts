@@ -7,7 +7,7 @@ import { billingEvent as billingEventTable, subscription as subscriptionTable, u
 import { db, type DbTransaction } from '@/server/infra/db';
 import { createLogger } from '@/server/infra/logging/logger';
 import { invalidateEntitlements } from '@/server/domains/billing/entitlements';
-import { currentWaffoMode, getWaffoClient, requireWaffoConfig } from './client.ts';
+import { currentWaffoMode, getWaffoClient, requireWaffoStoreId } from './client.ts';
 import { mapWaffoSubscriptionEvent, type ExistingWaffoSubscription } from './event-mapping.ts';
 
 const webhookLogger = createLogger('WaffoWebhook');
@@ -129,7 +129,6 @@ async function applyVerifiedEvent(event: WebhookEvent<WebhookEventData>): Promis
 }
 
 export async function handleWaffoWebhook(rawBody: string, signature: string | null): Promise<WaffoWebhookResult> {
-  const config = requireWaffoConfig();
   const client = getWaffoClient();
 
   let event: WebhookEvent<WebhookEventData>;
@@ -142,7 +141,8 @@ export async function handleWaffoWebhook(rawBody: string, signature: string | nu
     return { status: 'invalid_signature' };
   }
 
-  if (event.storeId !== config.storeId || event.mode !== currentWaffoMode()) {
+  const storeId = await requireWaffoStoreId();
+  if (event.storeId !== storeId || event.mode !== currentWaffoMode()) {
     webhookLogger.warn(
       { eventId: event.eventId, eventType: event.eventType, storeId: event.storeId, mode: event.mode },
       'Webhook target mismatch',

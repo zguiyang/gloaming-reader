@@ -48,18 +48,16 @@ const apiEnvSchema = commonEnvSchema.extend({
   MAIL_FROM_ADDRESS: z.string().email(),
   MAIL_FROM_NAME: z.string().min(1),
 
-  /** Waffo Pancake (Merchant of Record) billing configuration. */
+  /**
+   * Waffo Pancake (Merchant of Record) API credentials. Store and product IDs
+   * are configured from the admin billing page, not the environment.
+   */
   WAFFO_MERCHANT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   WAFFO_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-  WAFFO_STORE_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   WAFFO_ENVIRONMENT: z.preprocess(
     (value) => (value === '' || value === undefined ? 'test' : value),
     z.enum(['test', 'prod']),
   ),
-  WAFFO_PRODUCT_PRO_MONTHLY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-  WAFFO_PRODUCT_PRO_YEARLY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-  WAFFO_PRODUCT_MAX_MONTHLY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
-  WAFFO_PRODUCT_MAX_YEARLY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 });
 
 const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
@@ -72,15 +70,7 @@ const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
   }
 
   if (config.BILLING_ENABLED) {
-    const required = [
-      'WAFFO_MERCHANT_ID',
-      'WAFFO_PRIVATE_KEY',
-      'WAFFO_STORE_ID',
-      'WAFFO_PRODUCT_PRO_MONTHLY',
-      'WAFFO_PRODUCT_PRO_YEARLY',
-      'WAFFO_PRODUCT_MAX_MONTHLY',
-      'WAFFO_PRODUCT_MAX_YEARLY',
-    ] as const;
+    const required = ['WAFFO_MERCHANT_ID', 'WAFFO_PRIVATE_KEY'] as const;
     for (const key of required) {
       if (!config[key]) {
         context.addIssue({

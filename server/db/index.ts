@@ -54,4 +54,5 @@ export {
   userWorkTag,
   userWorkTagSuppression,
   verification,
+  waffoProductConfig,
 } from './schema';

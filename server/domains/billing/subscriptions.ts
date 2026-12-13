@@ -28,7 +28,7 @@ import { inferBillingCycle } from './cycle.ts';
 import { getEntitlements, invalidateEntitlements } from './entitlements.ts';
 import {
   getWaffoClient,
-  requireWaffoConfig,
+  requireWaffoStoreId,
   toCashierLanguage,
   waffoProductId,
   waffoReturnUrl,
@@ -191,7 +191,7 @@ async function createWaffoCheckout(
 ): Promise<BillingCheckoutResult> {
   try {
     const { checkoutUrl } = await getWaffoClient().checkout.authenticated.create({
-      productId: waffoProductId(input.plan, input.cycle),
+      productId: await waffoProductId(input.plan, input.cycle),
       currency: 'USD',
       buyerIdentity: userId,
       buyerEmail: input.email,
@@ -242,7 +242,7 @@ async function startWaffoCheckout(
       try {
         const { checkoutUrl } = await getWaffoClient().checkout.authenticated.createPlanChange({
           originOrderId: row.providerSubscriptionId,
-          productId: waffoProductId(input.plan, input.cycle),
+          productId: await waffoProductId(input.plan, input.cycle),
           currency: 'USD',
           buyerIdentity: userId,
           changeTiming: decision.timing === 'immediate' ? ChangeTiming.Immediate : ChangeTiming.NextPeriod,
@@ -340,7 +340,7 @@ export async function createBillingPortalUrl(userId: string): Promise<string> {
 
   try {
     const { portalUrl } = await getWaffoClient().auth.createCustomerPortalLink({
-      storeId: requireWaffoConfig().storeId,
+      storeId: await requireWaffoStoreId(),
       buyerIdentity: userId,
     });
     return portalUrl;

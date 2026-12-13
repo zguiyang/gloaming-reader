@@ -4,11 +4,14 @@ import {
   billingPlanConfigListSchema,
   subscriptionAdminListSchema,
   subscriptionAdminRowSchema,
+  waffoConfigResponseSchema,
   type BillingPlanConfigList,
   type GrantSubscriptionBody,
   type PutPlanConfigsBody,
+  type PutWaffoConfigBody,
   type SubscriptionAdminList,
   type SubscriptionAdminRow,
+  type WaffoConfigResponse,
 } from '@/shared/billing';
 
 import { apiRequest, formatApiError } from '@/lib/api-request';
@@ -16,8 +19,24 @@ import { apiRequest, formatApiError } from '@/lib/api-request';
 export const adminBillingQueryKey = {
   all: ['admin-billing'] as const,
   plans: () => [...adminBillingQueryKey.all, 'plans'] as const,
+  waffo: () => [...adminBillingQueryKey.all, 'waffo'] as const,
   subscriptions: (query: string) => [...adminBillingQueryKey.all, 'subscriptions', query] as const,
 };
+
+export async function getWaffoConfig(init?: { signal?: AbortSignal }): Promise<WaffoConfigResponse> {
+  return apiRequest('/api/admin/billing/waffo', {
+    schema: waffoConfigResponseSchema,
+    signal: init?.signal,
+  });
+}
+
+export async function putWaffoConfig(input: PutWaffoConfigBody): Promise<WaffoConfigResponse> {
+  return apiRequest('/api/admin/billing/waffo', {
+    method: 'PUT',
+    schema: waffoConfigResponseSchema,
+    json: input,
+  });
+}
 
 export async function getPlanConfigs(init?: { signal?: AbortSignal }): Promise<BillingPlanConfigList> {
   return apiRequest('/api/admin/billing/plans', {

@@ -83,6 +83,29 @@ export const putPlanConfigsBodySchema = z.object({
 
 export type PutPlanConfigsBody = z.infer<typeof putPlanConfigsBodySchema>;
 
+const waffoIdSchema = z.string().trim().min(1).max(200);
+
+/** Waffo store and product IDs, edited from the admin billing page. */
+export const putWaffoConfigBodySchema = z.object({
+  storeId: waffoIdSchema,
+  productProMonthly: waffoIdSchema,
+  productProYearly: waffoIdSchema,
+  productMaxMonthly: waffoIdSchema,
+  productMaxYearly: waffoIdSchema,
+});
+
+export type PutWaffoConfigBody = z.infer<typeof putWaffoConfigBodySchema>;
+
+export const waffoConfigViewSchema = putWaffoConfigBodySchema.extend({
+  updatedAt: viewDateSchema.nullable(),
+});
+
+export type WaffoConfigView = z.infer<typeof waffoConfigViewSchema>;
+
+export const waffoConfigResponseSchema = z.object({ config: waffoConfigViewSchema.nullable() });
+
+export type WaffoConfigResponse = z.infer<typeof waffoConfigResponseSchema>;
+
 export const subscriptionViewSchema = z.object({
   id: z.string(),
   userId: z.string(),

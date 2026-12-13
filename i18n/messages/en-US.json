@@ -1020,6 +1020,20 @@
           "books": "Books"
         }
       },
+      "waffo": {
+        "title": "Waffo products",
+        "updatedAt": "Updated {time}",
+        "defaults": "Not configured; checkout is unavailable",
+        "save": "Save configuration",
+        "saved": "Waffo configuration saved",
+        "fields": {
+          "storeId": "Store ID",
+          "productProMonthly": "Pro monthly",
+          "productProYearly": "Pro yearly",
+          "productMaxMonthly": "Max monthly",
+          "productMaxYearly": "Max yearly"
+        }
+      },
       "subscriptions": {
         "title": "Subscriptions",
         "searchPlaceholder": "Search email, username, or name",

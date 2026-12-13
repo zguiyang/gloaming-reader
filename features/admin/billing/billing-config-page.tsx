@@ -10,10 +10,13 @@ import {
   BILLING_PLAN_IDS,
   PAID_PLAN_IDS,
   putPlanConfigsBodySchema,
+  putWaffoConfigBodySchema,
   type BillingPlanId,
   type PaidPlanId,
   type PlanQuotaConfig,
   type PutPlanConfigsBody,
+  type PutWaffoConfigBody,
+  type WaffoConfigView,
 } from '@/shared/billing';
 
 import {
@@ -38,9 +41,11 @@ import {
   adminBillingQueryKey,
   formatAdminBillingApiError,
   getPlanConfigs,
+  getWaffoConfig,
   grantSubscription,
   listSubscriptions,
   putPlanConfigs,
+  putWaffoConfig,
   revokeSubscription,
 } from '@/features/admin/billing/billing-config-api';
 import { formatDateTimeValue } from '@/lib/format-datetime';
@@ -188,6 +193,115 @@ function PlanLimitsSection({ plans }: { plans: PlanQuotaConfig[] }) {
       ) : null}
     </section>
   );
+}
+
+const WAFFO_FIELDS = [
+  'storeId',
+  'productProMonthly',
+  'productProYearly',
+  'productMaxMonthly',
+  'productMaxYearly',
+] as const;
+
+type WaffoField = (typeof WAFFO_FIELDS)[number];
+type WaffoDraft = Record<WaffoField, string>;
+
+function toWaffoDraft(config: WaffoConfigView | null): WaffoDraft {
+  return {
+    storeId: config?.storeId ?? '',
+    productProMonthly: config?.productProMonthly ?? '',
+    productProYearly: config?.productProYearly ?? '',
+    productMaxMonthly: config?.productMaxMonthly ?? '',
+    productMaxYearly: config?.productMaxYearly ?? '',
+  };
+}
+
+function WaffoConfigForm({ config }: { config: WaffoConfigView | null }) {
+  const { locale } = useLocale();
+  const queryClient = useQueryClient();
+  const [drafts, setDrafts] = useState<WaffoDraft>(() => toWaffoDraft(config));
+
+  const body: PutWaffoConfigBody = drafts;
+  const isValid = putWaffoConfigBodySchema.safeParse(body).success;
+  const updatedAt = config?.updatedAt ?? null;
+
+  const saveMutation = useMutation({
+    mutationFn: () => putWaffoConfig(body),
+    onSuccess: (data) => {
+      queryClient.setQueryData(adminBillingQueryKey.waffo(), data);
+      toast.success(t(locale, 'admin.billing.waffo.saved'));
+    },
+    onError: (error) => toast.error(formatAdminBillingApiError(error)),
+  });
+
+  return (
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border/60 pb-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-base font-semibold text-foreground">{t(locale, 'admin.billing.waffo.title')}</h2>
+          <p className="text-sm text-muted-foreground">
+            {updatedAt
+              ? t(locale, 'admin.billing.waffo.updatedAt', {
+                  time: formatDateTimeValue(updatedAt, locale),
+                })
+              : t(locale, 'admin.billing.waffo.defaults')}
+          </p>
+        </div>
+        <Button
+          type="button"
+          className="h-10 rounded-[8px] px-5 hover:bg-brand-deep"
+          disabled={saveMutation.isPending || !isValid}
+          onClick={() => saveMutation.mutate()}
+        >
+          {saveMutation.isPending ? t(locale, 'admin.content.common.saving') : t(locale, 'admin.billing.waffo.save')}
+        </Button>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {WAFFO_FIELDS.map((field) => (
+          <Field key={field}>
+            <FieldLabel htmlFor={`waffo-${field}`}>{t(locale, `admin.billing.waffo.fields.${field}`)}</FieldLabel>
+            <Input
+              id={`waffo-${field}`}
+              appearance="filled"
+              className="h-10 font-mono text-sm"
+              value={drafts[field]}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) =>
+                setDrafts((previous) => ({
+                  ...previous,
+                  [field]: event.target.value,
+                }))
+              }
+            />
+          </Field>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function WaffoConfigSection() {
+  const query = useQuery({
+    queryKey: adminBillingQueryKey.waffo(),
+    queryFn: ({ signal }) => getWaffoConfig({ signal }),
+  });
+
+  if (query.isPending) {
+    return <Skeleton className="h-52 w-full rounded-xl" />;
+  }
+
+  if (query.isError) {
+    return (
+      <p className="rounded-xl border border-border bg-secondary/60 px-5 py-6 text-sm text-destructive">
+        {formatAdminBillingApiError(query.error)}
+      </p>
+    );
+  }
+
+  const config = query.data.config;
+  return <WaffoConfigForm key={String(config?.updatedAt ?? 'unset')} config={config} />;
 }
 
 function defaultPeriodEndValue(): string {
@@ -545,6 +659,7 @@ export function BillingConfigPage() {
         </h1>
       </header>
 
+      <WaffoConfigSection />
       <PlanLimitsSection key={formKey} plans={plans} />
       <SubscriptionsSection />
     </div>

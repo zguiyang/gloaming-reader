@@ -1011,6 +1011,25 @@ export const planQuotaConfig = pgTable('plan_quota_config', {
 });
 
 /**
+ * Waffo store and product identifiers for hosted checkout. Singleton row
+ * written from the admin billing page; checkout reports an unconfigured
+ * provider until a row exists.
+ */
+export const waffoProductConfig = pgTable('waffo_product_config', {
+  id: text('id').primaryKey(),
+  storeId: text('store_id').notNull(),
+  productProMonthly: text('product_pro_monthly').notNull(),
+  productProYearly: text('product_pro_yearly').notNull(),
+  productMaxMonthly: text('product_max_monthly').notNull(),
+  productMaxYearly: text('product_max_yearly').notNull(),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+/**
  * One row per subscribed user. Absence of a row means the Free plan, so
  * revocation is a delete. Payment adapters (future MOR) only write here.
  */

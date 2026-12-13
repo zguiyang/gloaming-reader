@@ -9,7 +9,10 @@ import {
   grantSubscriptionBodySchema,
   planQuotasSchema,
   putPlanConfigsBodySchema,
+  putWaffoConfigBodySchema,
   subscriptionViewSchema,
+  waffoConfigResponseSchema,
+  waffoConfigViewSchema,
 } from './index.ts';
 
 describe('billing plan contracts', () => {
@@ -86,6 +89,25 @@ describe('billing plan contracts', () => {
     expect(billingSubscriptionStateSchema.safeParse({ ...state, provider: 'stripe' }).success).toBe(false);
     expect(billingSubscriptionStateSchema.safeParse({ ...state, provider: 'stub' }).success).toBe(false);
     expect(billingSubscriptionStateSchema.safeParse({ ...state, plan: 'free', provider: null }).success).toBe(true);
+  });
+
+  it('validates Waffo store and product config payloads', () => {
+    const body = {
+      storeId: 'STO_4ZIHsvtZbwWXMOkALGvETp',
+      productProMonthly: 'PROD_7d3Kb638eXmk0qgsrYDlDl',
+      productProYearly: 'PROD_7YkUaTxTMkRetbpAtS1WJA',
+      productMaxMonthly: 'PROD_64jRilCHIMQFrcBSoSe2Rv',
+      productMaxYearly: 'PROD_0Ke7uxrTB35YMKdlYT5bVt',
+    };
+    expect(putWaffoConfigBodySchema.safeParse(body).success).toBe(true);
+    expect(putWaffoConfigBodySchema.safeParse({ ...body, storeId: '  ' }).success).toBe(false);
+    expect(putWaffoConfigBodySchema.safeParse({ ...body, productMaxYearly: '' }).success).toBe(false);
+    expect(waffoConfigViewSchema.safeParse({ ...body, updatedAt: null }).success).toBe(true);
+    expect(waffoConfigResponseSchema.safeParse({ config: null }).success).toBe(true);
+    expect(
+      waffoConfigResponseSchema.safeParse({ config: { ...body, updatedAt: new Date().toISOString() } }).success,
+    ).toBe(true);
+    expect(waffoConfigResponseSchema.safeParse({}).success).toBe(false);
   });
 
   it('parses a hosted checkout result and rejects malformed ones', () => {

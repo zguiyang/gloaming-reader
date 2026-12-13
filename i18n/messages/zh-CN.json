@@ -1020,6 +1020,20 @@
           "books": "书架本数"
         }
       },
+      "waffo": {
+        "title": "Waffo 商品配置",
+        "updatedAt": "更新于 {time}",
+        "defaults": "尚未配置，结账不可用",
+        "save": "保存配置",
+        "saved": "Waffo 配置已保存",
+        "fields": {
+          "storeId": "店铺 ID",
+          "productProMonthly": "Pro 月付",
+          "productProYearly": "Pro 年付",
+          "productMaxMonthly": "Max 月付",
+          "productMaxYearly": "Max 年付"
+        }
+      },
       "subscriptions": {
         "title": "订阅管理",
         "searchPlaceholder": "搜索邮箱、用户名或姓名",

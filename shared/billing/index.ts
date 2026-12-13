@@ -11,6 +11,7 @@ export type {
   PlanQuotaConfig,
   PlanQuotas,
   PutPlanConfigsBody,
+  PutWaffoConfigBody,
   QuotaUsage,
   SubscriptionAdminList,
   SubscriptionAdminRow,
@@ -19,6 +20,8 @@ export type {
   SubscriptionProvider,
   SubscriptionStatus,
   SubscriptionView,
+  WaffoConfigResponse,
+  WaffoConfigView,
 } from './plans.ts';
 export {
   BILLING_CYCLES,
@@ -37,6 +40,7 @@ export {
   planQuotaConfigSchema,
   planQuotasSchema,
   putPlanConfigsBodySchema,
+  putWaffoConfigBodySchema,
   quotaUsageSchema,
   SUBSCRIPTION_PROVIDERS,
   SUBSCRIPTION_STATUSES,
@@ -47,4 +51,6 @@ export {
   subscriptionProviderSchema,
   subscriptionStatusSchema,
   subscriptionViewSchema,
+  waffoConfigResponseSchema,
+  waffoConfigViewSchema,
 } from './plans.ts';

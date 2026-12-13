@@ -7,24 +7,23 @@ import { env } from '@/server/infra/config/env';
 import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
+import { getWaffoConfig } from './config.ts';
 
-type WaffoConfig = {
+type WaffoCredentials = {
   merchantId: string;
   privateKey: string;
-  storeId: string;
 };
 
 let client: WaffoPancake | null = null;
 
-export function requireWaffoConfig(): WaffoConfig {
-  const { WAFFO_MERCHANT_ID, WAFFO_PRIVATE_KEY, WAFFO_STORE_ID } = env;
-  if (!WAFFO_MERCHANT_ID || !WAFFO_PRIVATE_KEY || !WAFFO_STORE_ID) {
+export function requireWaffoConfig(): WaffoCredentials {
+  const { WAFFO_MERCHANT_ID, WAFFO_PRIVATE_KEY } = env;
+  if (!WAFFO_MERCHANT_ID || !WAFFO_PRIVATE_KEY) {
     throw new AppError(HTTP_STATUS.INTERNAL_ERROR, ERROR_CODES.BILLING.PROVIDER_NOT_CONFIGURED);
   }
   return {
     merchantId: WAFFO_MERCHANT_ID,
     privateKey: WAFFO_PRIVATE_KEY,
-    storeId: WAFFO_STORE_ID,
   };
 }
 
@@ -37,12 +36,26 @@ export function getWaffoClient(): WaffoPancake {
   return client;
 }
 
-export function waffoProductId(plan: PaidPlanId, cycle: BillingCycle): string {
-  const productIds = {
-    pro: { monthly: env.WAFFO_PRODUCT_PRO_MONTHLY, yearly: env.WAFFO_PRODUCT_PRO_YEARLY },
-    max: { monthly: env.WAFFO_PRODUCT_MAX_MONTHLY, yearly: env.WAFFO_PRODUCT_MAX_YEARLY },
-  } satisfies Record<PaidPlanId, Record<BillingCycle, string | undefined>>;
-  const productId = productIds[plan][cycle];
+export async function requireWaffoStoreId(): Promise<string> {
+  const config = await getWaffoConfig();
+  if (!config) {
+    throw new AppError(HTTP_STATUS.INTERNAL_ERROR, ERROR_CODES.BILLING.PROVIDER_NOT_CONFIGURED);
+  }
+  return config.storeId;
+}
+
+export async function waffoProductId(plan: PaidPlanId, cycle: BillingCycle): Promise<string> {
+  const config = await getWaffoConfig();
+  const productId =
+    config == null
+      ? undefined
+      : plan === 'pro'
+        ? cycle === 'monthly'
+          ? config.productProMonthly
+          : config.productProYearly
+        : cycle === 'monthly'
+          ? config.productMaxMonthly
+          : config.productMaxYearly;
   if (!productId) {
     throw new AppError(HTTP_STATUS.INTERNAL_ERROR, ERROR_CODES.BILLING.PROVIDER_NOT_CONFIGURED);
   }
