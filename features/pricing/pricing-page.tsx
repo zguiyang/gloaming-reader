@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useAuthDialog } from '@/features/auth';
 import { LandingPrimaryCta } from '@/features/landing/landing-auth';
 import { LandingFooter } from '@/features/landing/landing-close';
@@ -130,7 +129,6 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
   const user = sessionData?.user ?? null;
 
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
-  const [checkoutTarget, setCheckoutTarget] = useState<PaidPlanId | null>(null);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
 
   const subscriptionQuery = useBillingSubscriptionQuery(Boolean(user));
@@ -150,6 +148,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
     },
     onError: (error) => toast.error(formatApiError(error)),
   });
+  const { mutate: startCheckout } = subscribeMutation;
 
   useEffect(() => {
     if (!user) {
@@ -161,8 +160,8 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resuming a persisted checkout after sign-in is a one-time sync from sessionStorage.
     setCycle(pending.cycle);
-    setCheckoutTarget(pending.plan);
-  }, [user]);
+    startCheckout({ plan: pending.plan, cycle: pending.cycle });
+  }, [user, startCheckout]);
 
   const cancelMutation = useMutation({
     mutationFn: cancelSubscription,
@@ -176,17 +175,9 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
 
   const proPrice = PLAN_DISPLAY_PRICES.pro;
   const maxPrice = PLAN_DISPLAY_PRICES.max;
-  const checkoutAction = checkoutTarget ? getCardAction(checkoutTarget, cycle, currentPlan, currentCycle) : 'upgrade';
-  const isCheckoutDowngrade = checkoutAction === 'downgrade';
-  const isCheckoutSwitch = checkoutAction === 'switch';
-  const isPlanChange = billingState?.provider === 'waffo' && currentPlan !== null && currentPlan !== 'free';
 
   function planName(plan: BillingPlanId): string {
     return t(locale, `pricing.plans.${plan}.name`);
-  }
-
-  function checkoutPrice(plan: PaidPlanId): number {
-    return cycle === 'yearly' ? PLAN_DISPLAY_PRICES[plan].yearlyUsd : PLAN_DISPLAY_PRICES[plan].monthlyUsd;
   }
 
   function openCheckout(plan: PaidPlanId) {
@@ -196,7 +187,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
       return;
     }
     subscribeMutation.reset();
-    setCheckoutTarget(plan);
+    startCheckout({ plan, cycle });
   }
 
   function renderCardCta(plan: BillingPlanId) {
@@ -219,6 +210,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
           type="button"
           variant="outline"
           className="h-12 w-full rounded-xl"
+          disabled={subscribeMutation.isPending}
           onClick={() => openCheckout(plan as PaidPlanId)}
         >
           {t(locale, 'pricing.switchCycleCta', { cycle: t(locale, `pricing.billing.${cycle}`) })}
@@ -239,7 +231,12 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
         );
       }
       return (
-        <Button type="button" className="h-12 w-full rounded-xl hover:bg-brand-deep" onClick={() => openCheckout(plan)}>
+        <Button
+          type="button"
+          className="h-12 w-full rounded-xl hover:bg-brand-deep"
+          disabled={subscribeMutation.isPending}
+          onClick={() => openCheckout(plan)}
+        >
           {t(locale, 'pricing.downgradeCta', { plan: planName(plan) })}
         </Button>
       );
@@ -248,6 +245,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
       <Button
         type="button"
         className="h-12 w-full rounded-xl hover:bg-brand-deep"
+        disabled={subscribeMutation.isPending}
         onClick={() => {
           if (!isFree) {
             openCheckout(plan);
@@ -456,66 +454,6 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
         </section>
       </main>
       <LandingFooter billingEnabled />
-
-      <Dialog
-        open={checkoutTarget != null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setCheckoutTarget(null);
-          }
-        }}
-      >
-        <DialogContent className="w-[min(420px,calc(100vw-2rem))] px-6 py-6">
-          <DialogTitle className="font-heading text-xl font-semibold text-foreground">
-            {isCheckoutSwitch
-              ? t(locale, 'pricing.checkout.titleSwitch', {
-                  cycle: t(locale, `pricing.billing.${cycle}`),
-                })
-              : t(locale, isCheckoutDowngrade ? 'pricing.checkout.titleDowngrade' : 'pricing.checkout.titleUpgrade', {
-                  plan: checkoutTarget ? planName(checkoutTarget) : '',
-                })}
-          </DialogTitle>
-          <DialogDescription className="mt-1 text-sm text-muted-foreground">
-            {isPlanChange
-              ? t(locale, 'pricing.checkout.changeSummary', {
-                  cycle: t(locale, `pricing.billing.${cycle}`),
-                })
-              : t(locale, 'pricing.checkout.summary', {
-                  cycle: t(locale, `pricing.billing.${cycle}`),
-                  price:
-                    checkoutTarget != null
-                      ? `$${checkoutPrice(checkoutTarget)}${t(locale, cycle === 'yearly' ? 'pricing.perYear' : 'pricing.perMonth')}`
-                      : '',
-                })}
-          </DialogDescription>
-          <p className="mt-4 rounded-xl border border-border bg-secondary/60 px-4 py-3 text-sm leading-6 text-muted-foreground">
-            {t(locale, isPlanChange ? 'pricing.checkout.planChangeNote' : 'pricing.checkout.hostedNote')}
-          </p>
-          <div className="mt-5 flex justify-end gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-[8px] px-5"
-              disabled={subscribeMutation.isPending}
-              onClick={() => setCheckoutTarget(null)}
-            >
-              {t(locale, 'pricing.checkout.cancel')}
-            </Button>
-            <Button
-              type="button"
-              className="h-10 rounded-[8px] px-5 hover:bg-brand-deep"
-              disabled={subscribeMutation.isPending}
-              onClick={() => {
-                if (checkoutTarget) {
-                  subscribeMutation.mutate({ plan: checkoutTarget, cycle });
-                }
-              }}
-            >
-              {t(locale, 'pricing.checkout.continue')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={isCancelOpen} onOpenChange={setIsCancelOpen}>
         <AlertDialogContent>

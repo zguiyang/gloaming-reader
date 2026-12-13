@@ -430,17 +430,6 @@
     "cancelKeep": "保留订阅",
     "cancelConfirm": "取消订阅",
     "cancelingDone": "已取消续费",
-    "checkout": {
-      "titleUpgrade": "升级到 {plan}",
-      "titleDowngrade": "降级到 {plan}",
-      "titleSwitch": "切换为{cycle}付费",
-      "summary": "{cycle} · {price}",
-      "changeSummary": "{cycle}付费。升级会按剩余时间折算并立即生效；降级在下次续费时生效。",
-      "hostedNote": "接下来前往 Waffo 的安全收银台，付款、发票与税费均在那里处理。",
-      "planChangeNote": "Waffo 会在你确认前显示折算后的最终金额。若距续费不足 24 小时，变更将顺延到下一个周期。",
-      "cancel": "取消",
-      "continue": "继续"
-    },
     "return": {
       "metaTitle": "订阅 · Gloaming Reader",
       "titleProcessing": "正在确认订阅…",

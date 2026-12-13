@@ -430,17 +430,6 @@
     "cancelKeep": "Keep plan",
     "cancelConfirm": "Cancel plan",
     "cancelingDone": "Renewal canceled",
-    "checkout": {
-      "titleUpgrade": "Upgrade to {plan}",
-      "titleDowngrade": "Downgrade to {plan}",
-      "titleSwitch": "Switch to {cycle} billing",
-      "summary": "{cycle} · {price}",
-      "changeSummary": "{cycle} billing. Upgrades are prorated and immediate; downgrades take effect at the next renewal.",
-      "hostedNote": "You'll continue to Waffo's secure checkout. Payment, invoices, and taxes are handled there.",
-      "planChangeNote": "Waffo shows the final prorated amount before you confirm. If renewal is less than 24 hours away, the change applies to the next period.",
-      "cancel": "Cancel",
-      "continue": "Continue"
-    },
     "return": {
       "metaTitle": "Subscription · Gloaming Reader",
       "titleProcessing": "Confirming your subscription…",
