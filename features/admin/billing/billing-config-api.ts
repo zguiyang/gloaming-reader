@@ -5,6 +5,7 @@ import {
   subscriptionAdminListSchema,
   subscriptionAdminRowSchema,
   waffoConfigResponseSchema,
+  waffoProductDiscoverySchema,
   type BillingPlanConfigList,
   type GrantSubscriptionBody,
   type PutPlanConfigsBody,
@@ -12,6 +13,7 @@ import {
   type SubscriptionAdminList,
   type SubscriptionAdminRow,
   type WaffoConfigResponse,
+  type WaffoProductDiscovery,
 } from '@/shared/billing';
 
 import { apiRequest, formatApiError } from '@/lib/api-request';
@@ -20,6 +22,8 @@ export const adminBillingQueryKey = {
   all: ['admin-billing'] as const,
   plans: () => [...adminBillingQueryKey.all, 'plans'] as const,
   waffo: () => [...adminBillingQueryKey.all, 'waffo'] as const,
+  products: (storeId: string) => [...adminBillingQueryKey.all, 'products', storeId] as const,
+  productsAll: () => [...adminBillingQueryKey.all, 'products'] as const,
   subscriptions: (query: string) => [...adminBillingQueryKey.all, 'subscriptions', query] as const,
 };
 
@@ -35,6 +39,16 @@ export async function putWaffoConfig(input: PutWaffoConfigBody): Promise<WaffoCo
     method: 'PUT',
     schema: waffoConfigResponseSchema,
     json: input,
+  });
+}
+
+export async function discoverWaffoProducts(
+  storeId: string,
+  init?: { signal?: AbortSignal },
+): Promise<WaffoProductDiscovery> {
+  return apiRequest(`/api/admin/billing/waffo/products?storeId=${encodeURIComponent(storeId)}`, {
+    schema: waffoProductDiscoverySchema,
+    signal: init?.signal,
   });
 }
 
