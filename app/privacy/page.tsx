@@ -15,7 +15,7 @@ export default function PrivacyPage() {
   }
 
   return (
-    <LegalPageShell title="Privacy Policy" updated="Last updated: December 10, 2026">
+    <LegalPageShell title="Privacy Policy" updated="Last updated: December 13, 2026">
       <section className="flex flex-col gap-3">
         <h2>What we store</h2>
         <ul className="flex flex-col gap-2">
@@ -38,8 +38,11 @@ export default function PrivacyPage() {
         <h2>Third-party processors</h2>
         <ul className="flex flex-col gap-2">
           <li>
-            <strong>LLM providers</strong> configured on the hosted instance receive the text you send for assistance or
-            translation, together with surrounding context, to generate the response.
+            <strong>AI model providers</strong> receive the text you send for assistance or translation, together with
+            surrounding context and instructions, to generate the response. Depending on the model selected for each
+            feature, requests go to OpenAI (GPT models), Anthropic (Claude models), Google (Gemini models), or a
+            provider using an OpenAI-compatible API such as DeepSeek or Qwen. The active models are shown in the app
+            under Reading settings → Reading capabilities.
           </li>
           <li>
             <strong>Microsoft Azure Speech</strong> synthesizes audio from the text you choose to listen to.
@@ -48,8 +51,8 @@ export default function PrivacyPage() {
             <strong>Email delivery</strong> handles sign-in and account messages.
           </li>
           <li>
-            <strong>Payment platform</strong> (once subscriptions launch) processes checkout and billing details; card
-            data never reaches our servers.
+            <strong>Payment platform</strong> (Waffo) processes checkout, subscription billing, and payment details;
+            card data never reaches our servers.
           </li>
         </ul>
       </section>

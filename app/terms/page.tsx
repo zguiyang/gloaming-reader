@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { env } from '@/server/infra/config/env';
@@ -15,7 +16,7 @@ export default function TermsPage() {
   }
 
   return (
-    <LegalPageShell title="Terms of Service" updated="Last updated: December 10, 2026">
+    <LegalPageShell title="Terms of Service" updated="Last updated: December 13, 2026">
       <section className="flex flex-col gap-3">
         <h2>The hosted service</h2>
         <p>
@@ -47,6 +48,31 @@ export default function TermsPage() {
         <p>
           You keep all rights to the files you upload and the notes you write. Uploading a work lets us store and
           process it solely to provide the service. Deleting a work removes its stored content from the hosted instance.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2>AI-generated content</h2>
+        <p>
+          Reading assistance, translation, and speech synthesis produce AI-generated output. Output may be inaccurate or
+          incomplete — verify anything important. These features may only be used under our{' '}
+          <Link href="/aup" className="text-foreground underline underline-offset-3">
+            Acceptable Use Policy
+          </Link>
+          , which prohibits the following categories of content:
+        </p>
+        <ul className="flex flex-col gap-2">
+          <li>Pornography or NSFW content.</li>
+          <li>Violence or gore.</li>
+          <li>Hate speech.</li>
+          <li>Child-unsafe content, including child sexual abuse material (CSAM).</li>
+          <li>Deepfakes or impersonation of real people.</li>
+          <li>Content that infringes copyrights or trademarks.</li>
+        </ul>
+        <p>
+          The policy also describes how AI content is moderated, how to report violating output ({SUPPORT_EMAIL}), and
+          the enforcement actions we may take: content removal, quota reset or feature restriction, suspension, or
+          termination.
         </p>
       </section>
 

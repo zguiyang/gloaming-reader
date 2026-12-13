@@ -33,10 +33,13 @@ export function LandingCta() {
   );
 }
 
+const SUPPORT_EMAIL = 'zhaoguiyang18@outlook.com';
+
 const LEGAL_LINKS = [
   { href: '/pricing', key: 'landing.footer.pricing' },
   { href: '/terms', key: 'landing.footer.terms' },
   { href: '/privacy', key: 'landing.footer.privacy' },
+  { href: '/aup', key: 'landing.footer.aup' },
   { href: '/refund', key: 'landing.footer.refund' },
 ] as const;
 
@@ -52,15 +55,25 @@ export function LandingFooter({ billingEnabled = false }: { billingEnabled?: boo
           <span className="font-heading text-lg font-semibold text-foreground">{brand}</span>
           <span className="text-xs text-muted-foreground">· {t(locale, 'landing.footer.tagline')}</span>
         </div>
-        {billingEnabled ? (
-          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-sans text-xs">
-            {LEGAL_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className="transition-colors hover:text-foreground">
-                {t(locale, link.key)}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
+        <div className="flex flex-col items-center gap-2 sm:items-end">
+          {billingEnabled ? (
+            <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-sans text-xs">
+              {LEGAL_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className="transition-colors hover:text-foreground">
+                  {t(locale, link.key)}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+          {billingEnabled ? (
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {SUPPORT_EMAIL}
+            </a>
+          ) : null}
+        </div>
         <div className="font-sans text-xs text-muted-foreground">
           © {year} {brand}
         </div>
