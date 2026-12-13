@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   BILLING_PLAN_IDS,
   DEFAULT_PLAN_QUOTAS,
+  ENTITLEMENT_PLAN_IDS,
   PLAN_DISPLAY_PRICES,
   billingCheckoutResultSchema,
   billingSubscriptionStateSchema,
+  billingUsageStateSchema,
+  entitlementPlanIdSchema,
   grantSubscriptionBodySchema,
   planQuotasSchema,
   putPlanConfigsBodySchema,
@@ -37,6 +40,34 @@ describe('billing plan contracts', () => {
     expect(planQuotasSchema.safeParse(tooManyAi).success).toBe(false);
     const zeroBooks = { ...DEFAULT_PLAN_QUOTAS.pro, maxBooks: 0 };
     expect(planQuotasSchema.safeParse(zeroBooks).success).toBe(false);
+  });
+
+  it('keeps the unlimited tier internal to entitlement state', () => {
+    expect(ENTITLEMENT_PLAN_IDS).toEqual([...BILLING_PLAN_IDS, 'unlimited']);
+    expect(BILLING_PLAN_IDS).not.toContain('unlimited');
+    expect(entitlementPlanIdSchema.safeParse('unlimited').success).toBe(true);
+    expect(entitlementPlanIdSchema.safeParse('enterprise').success).toBe(false);
+
+    expect(
+      billingSubscriptionStateSchema.safeParse({
+        plan: 'unlimited',
+        status: null,
+        provider: null,
+        cycle: null,
+        periodEnd: null,
+        cancelAtPeriodEnd: false,
+      }).success,
+    ).toBe(true);
+
+    const usage = {
+      plan: 'unlimited',
+      aiDaily: { used: 0, limit: 1_000, resetAt: null },
+      ttsDaily: { used: 0, limit: 100_000, resetAt: null },
+      ttsMonthly: { used: 0, limit: 500_000, resetAt: null },
+      books: { used: 0, limit: 1_000, resetAt: null },
+    };
+    expect(billingUsageStateSchema.safeParse(usage).success).toBe(true);
+    expect(billingUsageStateSchema.safeParse({ ...usage, plan: 'enterprise' }).success).toBe(false);
   });
 
   it('requires all three unique plans in a config update', () => {

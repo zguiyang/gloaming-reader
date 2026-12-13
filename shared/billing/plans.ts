@@ -13,6 +13,17 @@ export type BillingPlanId = (typeof BILLING_PLAN_IDS)[number];
 
 export const billingPlanIdSchema = z.enum(BILLING_PLAN_IDS);
 
+/**
+ * Internal entitlement tiers: the sellable plans plus the administrator-only
+ * unlimited tier. `unlimited` is never sold, never persisted on subscriptions,
+ * and never resolvable from Waffo products — it is derived from the user role.
+ */
+export const ENTITLEMENT_PLAN_IDS = [...BILLING_PLAN_IDS, 'unlimited'] as const;
+
+export type EntitlementPlanId = (typeof ENTITLEMENT_PLAN_IDS)[number];
+
+export const entitlementPlanIdSchema = z.enum(ENTITLEMENT_PLAN_IDS);
+
 export const PAID_PLAN_IDS = ['pro', 'max'] as const;
 
 export type PaidPlanId = (typeof PAID_PLAN_IDS)[number];
@@ -192,7 +203,7 @@ export type SubscriptionCheckoutBody = z.infer<typeof subscriptionCheckoutBodySc
 
 /** Effective plan state of the signed-in user, as rendered by /pricing. */
 export const billingSubscriptionStateSchema = z.object({
-  plan: billingPlanIdSchema,
+  plan: entitlementPlanIdSchema,
   status: subscriptionStatusSchema.nullable(),
   provider: subscriptionProviderSchema.nullable(),
   cycle: billingCycleSchema.nullable(),
@@ -221,7 +232,7 @@ export type QuotaUsage = z.infer<typeof quotaUsageSchema>;
 
 /** Effective plan plus current consumption of every metered window. */
 export const billingUsageStateSchema = z.object({
-  plan: billingPlanIdSchema,
+  plan: entitlementPlanIdSchema,
   aiDaily: quotaUsageSchema,
   ttsDaily: quotaUsageSchema,
   ttsMonthly: quotaUsageSchema,

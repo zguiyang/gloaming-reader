@@ -25,7 +25,11 @@ export async function assertBookCapacity(userId: string): Promise<void> {
   if (!commonEnv.BILLING_ENABLED) {
     return;
   }
-  const { quotas } = await getEntitlements(userId);
+  const entitlements = await getEntitlements(userId);
+  if (entitlements.plan === 'unlimited') {
+    return;
+  }
+  const { quotas } = entitlements;
   const current = await countUserShelfBooks(userId);
   if (current >= quotas.maxBooks) {
     throw new AppError(HTTP_STATUS.FORBIDDEN, ERROR_CODES.QUOTA.BOOKS_EXCEEDED, {
