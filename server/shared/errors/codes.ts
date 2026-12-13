@@ -151,6 +151,7 @@ export const ERROR_CODES = {
     USER_NOT_FOUND: 'api.errors.billing.userNotFound',
     SUBSCRIPTION_NOT_FOUND: 'api.errors.billing.subscriptionNotFound',
     PROVIDER_NOT_CONFIGURED: 'api.errors.billing.providerNotConfigured',
+    DISCOVERY_FAILED: 'api.errors.billing.discoveryFailed',
     CHECKOUT_FAILED: 'api.errors.billing.checkoutFailed',
     CANCEL_FAILED: 'api.errors.billing.cancelFailed',
     PORTAL_UNAVAILABLE: 'api.errors.billing.portalUnavailable',

@@ -13,6 +13,7 @@ import {
   PLAN_DISPLAY_PRICES,
   type BillingCycle,
   type BillingPlanId,
+  type EntitlementPlanId,
   type PaidPlanId,
   type PlanQuotas,
 } from '@/shared/billing';
@@ -134,9 +135,11 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
   const subscriptionQuery = useBillingSubscriptionQuery(Boolean(user));
 
   const billingState = subscriptionQuery.data ?? null;
-  const currentPlan: BillingPlanId | null = user
+  const currentPlan: EntitlementPlanId | null = user
     ? (billingState?.plan ?? (subscriptionQuery.isPending ? null : 'free'))
     : null;
+  // The unlimited tier is internal; cards behave as if no sellable plan is selected.
+  const cardPlan = currentPlan === 'unlimited' ? null : currentPlan;
   const currentCycle = billingState?.cycle ?? null;
   const isCanceling = billingState?.cancelAtPeriodEnd || billingState?.status === 'canceled';
   const periodEndLabel = billingState?.periodEnd ? formatPeriodEnd(billingState.periodEnd, locale) : null;
@@ -192,9 +195,9 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
 
   function renderCardCta(plan: BillingPlanId) {
     const isFree = plan === 'free';
-    const action = getCardAction(plan, cycle, currentPlan, currentCycle);
+    const action = getCardAction(plan, cycle, cardPlan, currentCycle);
 
-    if (isFree && (!user || currentPlan === null)) {
+    if (isFree && (!user || cardPlan === null)) {
       return <LandingPrimaryCta className="w-full justify-center" />;
     }
     if (action === 'current') {
@@ -268,7 +271,13 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
             <p className="mt-5 text-base leading-relaxed text-muted-foreground">{t(locale, 'pricing.lead')}</p>
           </header>
 
-          {currentPlan && currentPlan !== 'free' && periodEndLabel ? (
+          {currentPlan === 'unlimited' ? (
+            <div className="mx-auto mt-8 w-full max-w-2xl rounded-2xl border border-border bg-card px-6 py-4 text-center">
+              <p className="text-sm text-foreground">{t(locale, 'pricing.unlimitedState')}</p>
+            </div>
+          ) : null}
+
+          {currentPlan && currentPlan !== 'free' && currentPlan !== 'unlimited' && periodEndLabel ? (
             <div className="mx-auto mt-8 flex w-full max-w-2xl flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-card px-6 py-4 sm:flex-row">
               <p className="text-sm text-foreground">
                 <span className="font-medium">
@@ -359,7 +368,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
             {BILLING_PLAN_IDS.map((plan) => {
               const isFree = plan === 'free';
               const isFeatured = plan === 'pro';
-              const isCurrent = currentPlan === plan;
+              const isCurrent = cardPlan === plan;
               const price = isFree
                 ? 0
                 : cycle === 'yearly'
@@ -461,7 +470,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
             <AlertDialogTitle>{t(locale, 'pricing.cancelTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
               {t(locale, 'pricing.cancelDescription', {
-                plan: currentPlan ? planName(currentPlan) : '',
+                plan: cardPlan ? planName(cardPlan) : '',
                 date: periodEndLabel ?? '',
               })}
             </AlertDialogDescription>

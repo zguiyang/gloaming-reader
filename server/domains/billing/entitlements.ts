@@ -4,18 +4,21 @@ import { z } from 'zod';
 import {
   billingCycleSchema,
   billingPlanIdSchema,
+  entitlementPlanIdSchema,
   planQuotasSchema,
   subscriptionProviderSchema,
   subscriptionStatusSchema,
   type BillingCycle,
-  type BillingPlanId,
+  type EntitlementPlanId,
   type PlanQuotas,
   type SubscriptionProvider,
   type SubscriptionStatus,
 } from '@/shared/billing';
+import { isAdminRole } from '@/shared/auth';
 
-import { subscription as subscriptionTable } from '@/server/db';
+import { subscription as subscriptionTable, user as userTable } from '@/server/db';
 import { getRedis } from '@/server/infra/cache';
+import { commonEnv } from '@/server/infra/config/env-common';
 import { db } from '@/server/infra/db';
 import { createLogger } from '@/server/infra/logging/logger';
 import { inferBillingCycle } from './cycle.ts';
@@ -23,7 +26,8 @@ import { getPlanQuotas } from './plan-config.ts';
 import { resolvePlanFromSubscription } from './plan-window.ts';
 
 export type Entitlements = {
-  plan: BillingPlanId;
+  plan: EntitlementPlanId;
+  /** Plan quotas; `unlimited` uses the Max numbers as placeholders and skips enforcement. */
   quotas: PlanQuotas;
   status: SubscriptionStatus | null;
   provider: SubscriptionProvider | null;
@@ -33,11 +37,11 @@ export type Entitlements = {
 };
 
 const entitlementLogger = createLogger('BillingEntitlements');
-const CACHE_KEY_PREFIX = 'gloaming:billing:entitlements:v2:';
+const CACHE_KEY_PREFIX = 'gloaming:billing:entitlements:v3:';
 const CACHE_TTL_SECONDS = 60;
 
 const cachedEntitlementsSchema = z.object({
-  plan: billingPlanIdSchema,
+  plan: entitlementPlanIdSchema,
   quotas: planQuotasSchema,
   status: subscriptionStatusSchema.nullable(),
   provider: subscriptionProviderSchema.nullable(),
@@ -60,11 +64,11 @@ function fromCachePayload(payload: z.infer<typeof cachedEntitlementsSchema>): En
   };
 }
 
-async function freeEntitlements(): Promise<Entitlements> {
+async function defaultEntitlements(plan: EntitlementPlanId): Promise<Entitlements> {
   const quotas = await getPlanQuotas();
   return {
-    plan: 'free',
-    quotas: quotas.free,
+    plan,
+    quotas: plan === 'unlimited' ? quotas.max : quotas[plan],
     status: null,
     provider: null,
     cycle: null,
@@ -73,19 +77,31 @@ async function freeEntitlements(): Promise<Entitlements> {
   };
 }
 
+async function freeEntitlements(): Promise<Entitlements> {
+  return defaultEntitlements('free');
+}
+
 async function readEntitlementsFromDb(userId: string): Promise<Entitlements> {
   let rows: (typeof subscriptionTable.$inferSelect)[];
+  let roleRows: { role: string }[];
   try {
-    rows = await db.select().from(subscriptionTable).where(eq(subscriptionTable.userId, userId)).limit(1);
+    [rows, roleRows] = await Promise.all([
+      db.select().from(subscriptionTable).where(eq(subscriptionTable.userId, userId)).limit(1),
+      db.select({ role: userTable.role }).from(userTable).where(eq(userTable.id, userId)).limit(1),
+    ]);
   } catch (error) {
     // Fail toward Free: an unreadable subscription must never grant paid perks.
     entitlementLogger.warn({ err: error, userId }, 'Subscription read failed; using Free');
     return freeEntitlements();
   }
 
+  // Administrators are not plan-bound: the unlimited tier is derived from the
+  // role, never from subscription or provider rows.
+  const adminPlan = isAdminRole(roleRows[0]?.role) ? ('unlimited' as const) : null;
+
   const row = rows[0];
   if (!row) {
-    return freeEntitlements();
+    return adminPlan ? defaultEntitlements(adminPlan) : freeEntitlements();
   }
 
   const plan = billingPlanIdSchema.safeParse(row.plan);
@@ -96,7 +112,7 @@ async function readEntitlementsFromDb(userId: string): Promise<Entitlements> {
       { userId, plan: row.plan, status: row.status, provider: row.provider },
       'Unrecognized subscription row',
     );
-    return freeEntitlements();
+    return adminPlan ? defaultEntitlements(adminPlan) : freeEntitlements();
   }
 
   const effective = resolvePlanFromSubscription(
@@ -105,8 +121,8 @@ async function readEntitlementsFromDb(userId: string): Promise<Entitlements> {
   );
   const quotas = await getPlanQuotas();
   return {
-    plan: effective.plan,
-    quotas: quotas[effective.plan],
+    plan: adminPlan ?? effective.plan,
+    quotas: adminPlan ? quotas.max : quotas[effective.plan],
     status: status.data,
     provider: provider.data,
     cycle: inferBillingCycle(row.currentPeriodStart, row.currentPeriodEnd),
@@ -117,6 +133,11 @@ async function readEntitlementsFromDb(userId: string): Promise<Entitlements> {
 
 /** Effective plan and quotas for a user, cached briefly to keep enforcement cheap. */
 export async function getEntitlements(userId: string): Promise<Entitlements> {
+  // Self-hosted deployments have no plans at all: every user is unlimited.
+  if (!commonEnv.BILLING_ENABLED) {
+    return defaultEntitlements('unlimited');
+  }
+
   const cacheKey = `${CACHE_KEY_PREFIX}${userId}`;
   try {
     const cached = await getRedis().get(cacheKey);

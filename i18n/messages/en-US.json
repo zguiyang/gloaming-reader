@@ -74,6 +74,7 @@
     "resetTomorrow": "Resets tomorrow at {time}",
     "resetAt": "Resets on {datetime}",
     "resetOnFirstUse": "Starts counting on first use",
+    "unlimited": "Unlimited",
     "booksNote": "Includes personal uploads and saved books",
     "loadFailed": "Couldn't load usage data"
   },
@@ -491,6 +492,9 @@
       "max": {
         "name": "Max",
         "description": "The highest hosted quotas for heavy reading."
+      },
+      "unlimited": {
+        "name": "Unlimited"
       }
     },
     "limits": {
@@ -498,7 +502,8 @@
       "ttsCharactersPerDay": "{limit} speech characters / day",
       "ttsCharactersPerMonth": "{limit} speech characters / month",
       "maxBooks": "{limit} books on the shelf"
-    }
+    },
+    "unlimitedState": "This account is not limited by plan quotas."
   },
   "admin": {
     "shell": {
@@ -986,14 +991,18 @@
         "max": "Max"
       },
       "plans": {
-        "title": "Plan limits",
+        "title": "Plans and quotas",
         "updatedAt": "Updated {time}",
         "defaults": "Defaults, not yet saved",
         "save": "Save limits",
         "saved": "Plan limits saved",
         "invertedWarning": "A lower plan now allows more than a higher plan. Save again to confirm.",
+        "noStore": "No store configured",
+        "refreshProducts": "Refresh products",
+        "refreshingProducts": "Refreshing…",
         "columns": {
           "plan": "Plan",
+          "products": "Waffo products",
           "aiPerDay": "AI requests / day",
           "ttsPerDay": "Speech characters / day",
           "ttsPerMonth": "Speech characters / month",
@@ -1001,17 +1010,25 @@
         }
       },
       "waffo": {
-        "title": "Waffo products",
+        "title": "Waffo store",
         "updatedAt": "Updated {time}",
         "defaults": "Not configured; checkout is unavailable",
         "save": "Save configuration",
         "saved": "Waffo configuration saved",
         "fields": {
-          "storeId": "Store ID",
-          "productProMonthly": "Pro monthly",
-          "productProYearly": "Pro yearly",
-          "productMaxMonthly": "Max monthly",
-          "productMaxYearly": "Max yearly"
+          "storeId": "Store ID"
+        },
+        "sync": {
+          "cycles": {
+            "monthly": "Monthly",
+            "yearly": "Yearly"
+          },
+          "reasons": {
+            "missing": "No active product",
+            "ambiguous": "Multiple products match"
+          },
+          "loading": "Syncing…",
+          "unmappedProducts": "Unmapped products: {items} (not sold in-app)"
         }
       },
       "subscriptions": {
@@ -1548,6 +1565,7 @@
         "userNotFound": "No account matches that email or username",
         "subscriptionNotFound": "Subscription not found",
         "providerNotConfigured": "Payments are not available right now. Please try again later.",
+        "discoveryFailed": "Could not read products from Waffo. Check the store ID and try again.",
         "checkoutFailed": "Could not start checkout. Please try again.",
         "cancelFailed": "Could not cancel the subscription. Please try again.",
         "portalUnavailable": "Billing management is not available for this subscription.",

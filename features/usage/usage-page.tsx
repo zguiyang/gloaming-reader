@@ -50,14 +50,27 @@ function UsageMeter({
   usage,
   locale,
   note,
+  unlimited = false,
   withDivider = false,
 }: {
   label: string;
   usage: QuotaUsage;
   locale: Locale;
   note?: string;
+  unlimited?: boolean;
   withDivider?: boolean;
 }) {
+  if (unlimited) {
+    return (
+      <div className={cn('px-6 py-5', withDivider && 'border-t border-border/50')}>
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sm font-medium text-foreground">{label}</span>
+          <span className="shrink-0 text-sm font-medium text-muted-foreground">{t(locale, 'usage.unlimited')}</span>
+        </div>
+      </div>
+    );
+  }
+
   const percent = usage.limit > 0 ? Math.min(100, Math.round((usage.used / usage.limit) * 100)) : 0;
   const atLimit = usage.limit > 0 && usage.used >= usage.limit;
   const helper = formatReset(usage, locale) ?? note ?? t(locale, 'usage.resetOnFirstUse');
@@ -137,6 +150,7 @@ export function UsagePage() {
   }, [openLogin, session.error?.status, session.isPending]);
 
   const data = usageQuery.data ?? null;
+  const unlimited = data?.plan === 'unlimited';
   const planName = data ? t(locale, `pricing.plans.${data.plan}.name`) : null;
 
   return (
@@ -175,17 +189,28 @@ export function UsagePage() {
       {data ? (
         <div className="flex flex-col pb-2">
           <UsageSection title={t(locale, 'usage.today')}>
-            <UsageMeter label={t(locale, 'usage.metrics.aiMessages')} usage={data.aiDaily} locale={locale} />
+            <UsageMeter
+              label={t(locale, 'usage.metrics.aiMessages')}
+              usage={data.aiDaily}
+              locale={locale}
+              unlimited={unlimited}
+            />
             <UsageMeter
               label={t(locale, 'usage.metrics.ttsCharacters')}
               usage={data.ttsDaily}
               locale={locale}
+              unlimited={unlimited}
               withDivider
             />
           </UsageSection>
 
           <UsageSection title={t(locale, 'usage.month')}>
-            <UsageMeter label={t(locale, 'usage.metrics.ttsCharacters')} usage={data.ttsMonthly} locale={locale} />
+            <UsageMeter
+              label={t(locale, 'usage.metrics.ttsCharacters')}
+              usage={data.ttsMonthly}
+              locale={locale}
+              unlimited={unlimited}
+            />
           </UsageSection>
 
           <UsageSection title={t(locale, 'usage.shelf')}>
@@ -194,6 +219,7 @@ export function UsagePage() {
               usage={data.books}
               locale={locale}
               note={t(locale, 'usage.booksNote')}
+              unlimited={unlimited}
             />
           </UsageSection>
         </div>

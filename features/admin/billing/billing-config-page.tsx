@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { t, type Locale } from '@/i18n';
 import {
+  BILLING_CYCLES,
   BILLING_PLAN_IDS,
   PAID_PLAN_IDS,
   putPlanConfigsBodySchema,
@@ -15,8 +16,8 @@ import {
   type PaidPlanId,
   type PlanQuotaConfig,
   type PutPlanConfigsBody,
-  type PutWaffoConfigBody,
   type WaffoConfigView,
+  type WaffoStoreProduct,
 } from '@/shared/billing';
 
 import {
@@ -39,6 +40,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   adminBillingQueryKey,
+  discoverWaffoProducts,
   formatAdminBillingApiError,
   getPlanConfigs,
   getWaffoConfig,
@@ -98,10 +100,76 @@ function planName(locale: Locale, plan: BillingPlanId): string {
   return t(locale, `admin.billing.planNames.${plan}`);
 }
 
+function PlanProductSlots({
+  plan,
+  products,
+  isLoading,
+  isError,
+  hasStore,
+}: {
+  plan: PaidPlanId;
+  products: WaffoStoreProduct[] | null;
+  isLoading: boolean;
+  isError: boolean;
+  hasStore: boolean;
+}) {
+  const { locale } = useLocale();
+
+  if (!hasStore) {
+    return <span className="text-muted-foreground">{t(locale, 'admin.billing.plans.noStore')}</span>;
+  }
+  if (isError) {
+    return <span className="text-muted-foreground">{t(locale, 'admin.logs.emptyValue')}</span>;
+  }
+  if (isLoading || products == null) {
+    return <span className="text-muted-foreground">{t(locale, 'admin.billing.waffo.sync.loading')}</span>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {BILLING_CYCLES.map((cycle) => {
+        const matches = products.filter((product) => product.plan === plan && product.cycle === cycle);
+        const product = matches.length === 1 ? matches[0] : null;
+        return (
+          <div key={cycle} className="flex items-baseline gap-2">
+            <span className="w-8 shrink-0 text-xs text-muted-foreground">
+              {t(locale, `admin.billing.waffo.sync.cycles.${cycle}`)}
+            </span>
+            {product ? (
+              <div className="flex flex-col">
+                <span className="text-sm leading-tight text-foreground">{product.name}</span>
+                <span className="font-mono text-[11px] leading-tight text-muted-foreground">{product.productId}</span>
+              </div>
+            ) : (
+              <span className="text-xs text-amber-600 dark:text-amber-400">
+                {t(locale, `admin.billing.waffo.sync.reasons.${matches.length === 0 ? 'missing' : 'ambiguous'}`)}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function PlanLimitsSection({ plans }: { plans: PlanQuotaConfig[] }) {
   const { locale } = useLocale();
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<PlanDrafts>(() => toDrafts(plans));
+
+  const waffoConfigQuery = useQuery({
+    queryKey: adminBillingQueryKey.waffo(),
+    queryFn: ({ signal }) => getWaffoConfig({ signal }),
+  });
+  const storeId = waffoConfigQuery.data?.config?.storeId ?? null;
+  const productsQuery = useQuery({
+    queryKey: adminBillingQueryKey.products(storeId ?? ''),
+    queryFn: ({ signal }) => discoverWaffoProducts(storeId ?? '', { signal }),
+    enabled: Boolean(storeId),
+    retry: false,
+  });
+  const storeProducts = storeId && productsQuery.data ? productsQuery.data.products : null;
+  const unmappedProducts = storeProducts?.filter((product) => product.plan == null) ?? [];
 
   const body = draftsToBody(drafts);
   const isValid = putPlanConfigsBodySchema.safeParse(body).success;
@@ -138,21 +206,42 @@ function PlanLimitsSection({ plans }: { plans: PlanQuotaConfig[] }) {
               : t(locale, 'admin.billing.plans.defaults')}
           </p>
         </div>
-        <Button
-          type="button"
-          className="h-10 rounded-[8px] px-5 hover:bg-brand-deep"
-          disabled={saveMutation.isPending || !isValid}
-          onClick={() => saveMutation.mutate()}
-        >
-          {saveMutation.isPending ? t(locale, 'admin.content.common.saving') : t(locale, 'admin.billing.plans.save')}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 rounded-[8px] px-5"
+            disabled={!storeId || productsQuery.isFetching}
+            onClick={() => void productsQuery.refetch()}
+          >
+            {productsQuery.isFetching
+              ? t(locale, 'admin.billing.plans.refreshingProducts')
+              : t(locale, 'admin.billing.plans.refreshProducts')}
+          </Button>
+          <Button
+            type="button"
+            className="h-10 rounded-[8px] px-5 hover:bg-brand-deep"
+            disabled={saveMutation.isPending || !isValid}
+            onClick={() => saveMutation.mutate()}
+          >
+            {saveMutation.isPending ? t(locale, 'admin.content.common.saving') : t(locale, 'admin.billing.plans.save')}
+          </Button>
+        </div>
       </div>
+
+      {productsQuery.isError ? (
+        <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+          <TriangleAlert className="size-4 shrink-0" />
+          {formatAdminBillingApiError(productsQuery.error)}
+        </p>
+      ) : null}
 
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{t(locale, 'admin.billing.plans.columns.plan')}</TableHead>
+              <TableHead>{t(locale, 'admin.billing.plans.columns.products')}</TableHead>
               <TableHead>{t(locale, 'admin.billing.plans.columns.aiPerDay')}</TableHead>
               <TableHead>{t(locale, 'admin.billing.plans.columns.ttsPerDay')}</TableHead>
               <TableHead>{t(locale, 'admin.billing.plans.columns.ttsPerMonth')}</TableHead>
@@ -164,6 +253,19 @@ function PlanLimitsSection({ plans }: { plans: PlanQuotaConfig[] }) {
               <TableRow key={plan}>
                 <TableCell>
                   <Badge variant="outline">{planName(locale, plan)}</Badge>
+                </TableCell>
+                <TableCell>
+                  {plan === 'free' ? (
+                    <span className="text-muted-foreground">{t(locale, 'admin.logs.emptyValue')}</span>
+                  ) : (
+                    <PlanProductSlots
+                      plan={plan}
+                      products={storeProducts}
+                      isLoading={productsQuery.isPending}
+                      isError={productsQuery.isError}
+                      hasStore={Boolean(storeId)}
+                    />
+                  )}
                 </TableCell>
                 {QUOTA_FIELDS.map((field) => (
                   <TableCell key={field}>
@@ -185,6 +287,17 @@ function PlanLimitsSection({ plans }: { plans: PlanQuotaConfig[] }) {
         </Table>
       </div>
 
+      {unmappedProducts.length > 0 ? (
+        <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+          <TriangleAlert className="size-4 shrink-0" />
+          {t(locale, 'admin.billing.waffo.sync.unmappedProducts', {
+            items: unmappedProducts
+              .map((product) => `${product.name} (${product.productId})`)
+              .join(locale === 'zh-CN' ? '、' : ', '),
+          })}
+        </p>
+      ) : null}
+
       {isInverted ? (
         <p className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
           <TriangleAlert className="size-4 shrink-0" />
@@ -195,40 +308,19 @@ function PlanLimitsSection({ plans }: { plans: PlanQuotaConfig[] }) {
   );
 }
 
-const WAFFO_FIELDS = [
-  'storeId',
-  'productProMonthly',
-  'productProYearly',
-  'productMaxMonthly',
-  'productMaxYearly',
-] as const;
-
-type WaffoField = (typeof WAFFO_FIELDS)[number];
-type WaffoDraft = Record<WaffoField, string>;
-
-function toWaffoDraft(config: WaffoConfigView | null): WaffoDraft {
-  return {
-    storeId: config?.storeId ?? '',
-    productProMonthly: config?.productProMonthly ?? '',
-    productProYearly: config?.productProYearly ?? '',
-    productMaxMonthly: config?.productMaxMonthly ?? '',
-    productMaxYearly: config?.productMaxYearly ?? '',
-  };
-}
-
 function WaffoConfigForm({ config }: { config: WaffoConfigView | null }) {
   const { locale } = useLocale();
   const queryClient = useQueryClient();
-  const [drafts, setDrafts] = useState<WaffoDraft>(() => toWaffoDraft(config));
+  const [storeId, setStoreId] = useState(config?.storeId ?? '');
 
-  const body: PutWaffoConfigBody = drafts;
-  const isValid = putWaffoConfigBodySchema.safeParse(body).success;
+  const isValid = putWaffoConfigBodySchema.safeParse({ storeId }).success;
   const updatedAt = config?.updatedAt ?? null;
 
   const saveMutation = useMutation({
-    mutationFn: () => putWaffoConfig(body),
+    mutationFn: () => putWaffoConfig({ storeId: storeId.trim() }),
     onSuccess: (data) => {
       queryClient.setQueryData(adminBillingQueryKey.waffo(), data);
+      void queryClient.invalidateQueries({ queryKey: adminBillingQueryKey.productsAll() });
       toast.success(t(locale, 'admin.billing.waffo.saved'));
     },
     onError: (error) => toast.error(formatAdminBillingApiError(error)),
@@ -257,27 +349,18 @@ function WaffoConfigForm({ config }: { config: WaffoConfigView | null }) {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {WAFFO_FIELDS.map((field) => (
-          <Field key={field}>
-            <FieldLabel htmlFor={`waffo-${field}`}>{t(locale, `admin.billing.waffo.fields.${field}`)}</FieldLabel>
-            <Input
-              id={`waffo-${field}`}
-              appearance="filled"
-              className="h-10 font-mono text-sm"
-              value={drafts[field]}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) =>
-                setDrafts((previous) => ({
-                  ...previous,
-                  [field]: event.target.value,
-                }))
-              }
-            />
-          </Field>
-        ))}
-      </div>
+      <Field className="max-w-md">
+        <FieldLabel htmlFor="waffo-storeId">{t(locale, 'admin.billing.waffo.fields.storeId')}</FieldLabel>
+        <Input
+          id="waffo-storeId"
+          appearance="filled"
+          className="h-10 font-mono text-sm"
+          value={storeId}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => setStoreId(event.target.value)}
+        />
+      </Field>
     </section>
   );
 }

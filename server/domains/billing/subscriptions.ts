@@ -26,13 +26,8 @@ import { AppError, NotFoundError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
 import { inferBillingCycle } from './cycle.ts';
 import { getEntitlements, invalidateEntitlements } from './entitlements.ts';
-import {
-  getWaffoClient,
-  requireWaffoStoreId,
-  toCashierLanguage,
-  waffoProductId,
-  waffoReturnUrl,
-} from './waffo/client.ts';
+import { resolveWaffoProductId } from './waffo/discover.ts';
+import { getWaffoClient, requireWaffoStoreId, toCashierLanguage, waffoReturnUrl } from './waffo/client.ts';
 import { decidePlanChangeTiming } from './waffo/policy.ts';
 
 const SUBSCRIPTION_LIST_LIMIT = 50;
@@ -191,12 +186,13 @@ async function createWaffoCheckout(
 ): Promise<BillingCheckoutResult> {
   try {
     const { checkoutUrl } = await getWaffoClient().checkout.authenticated.create({
-      productId: await waffoProductId(input.plan, input.cycle),
+      productId: await resolveWaffoProductId(input.plan, input.cycle),
       currency: 'USD',
       buyerIdentity: userId,
       buyerEmail: input.email,
       successUrl: waffoReturnUrl(false),
       language: toCashierLanguage(input.locale),
+      allowPromotionCodes: true,
       metadata: { plan: input.plan, cycle: input.cycle, source: 'checkout' },
     });
     return { checkoutUrl };
@@ -242,12 +238,13 @@ async function startWaffoCheckout(
       try {
         const { checkoutUrl } = await getWaffoClient().checkout.authenticated.createPlanChange({
           originOrderId: row.providerSubscriptionId,
-          productId: await waffoProductId(input.plan, input.cycle),
+          productId: await resolveWaffoProductId(input.plan, input.cycle),
           currency: 'USD',
           buyerIdentity: userId,
           changeTiming: decision.timing === 'immediate' ? ChangeTiming.Immediate : ChangeTiming.NextPeriod,
           successUrl: waffoReturnUrl(true),
           language: toCashierLanguage(input.locale),
+          allowPromotionCodes: true,
           metadata: { plan: input.plan, cycle: input.cycle, source: 'plan_change' },
         });
         return { checkoutUrl };

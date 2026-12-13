@@ -56,7 +56,11 @@ export async function enforceAiDailyQuota(userId: string): Promise<void> {
   if (!commonEnv.BILLING_ENABLED) {
     return;
   }
-  const { quotas } = await getEntitlements(userId);
+  const entitlements = await getEntitlements(userId);
+  if (entitlements.plan === 'unlimited') {
+    return;
+  }
+  const { quotas } = entitlements;
   await consumeWithinLimit(
     'aiDaily',
     userId,
@@ -76,7 +80,11 @@ export async function enforceTtsQuota(userId: string, characters: number): Promi
   if (!commonEnv.BILLING_ENABLED || characters <= 0) {
     return;
   }
-  const { quotas } = await getEntitlements(userId);
+  const entitlements = await getEntitlements(userId);
+  if (entitlements.plan === 'unlimited') {
+    return;
+  }
+  const { quotas } = entitlements;
   await consumeWithinLimit(
     'ttsDaily',
     userId,

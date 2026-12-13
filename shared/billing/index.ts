@@ -5,6 +5,7 @@ export type {
   BillingPlanId,
   BillingSubscriptionState,
   BillingUsageState,
+  EntitlementPlanId,
   GrantSubscriptionBody,
   PaidPlanId,
   PlanDisplayPrice,
@@ -22,6 +23,9 @@ export type {
   SubscriptionView,
   WaffoConfigResponse,
   WaffoConfigView,
+  WaffoProductDiscovery,
+  WaffoStoreProduct,
+  WaffoUnresolvedPair,
 } from './plans.ts';
 export {
   BILLING_CYCLES,
@@ -33,6 +37,8 @@ export {
   billingSubscriptionStateSchema,
   billingUsageStateSchema,
   DEFAULT_PLAN_QUOTAS,
+  ENTITLEMENT_PLAN_IDS,
+  entitlementPlanIdSchema,
   grantSubscriptionBodySchema,
   PAID_PLAN_IDS,
   paidPlanIdSchema,
@@ -53,4 +59,7 @@ export {
   subscriptionViewSchema,
   waffoConfigResponseSchema,
   waffoConfigViewSchema,
+  waffoProductDiscoverySchema,
+  waffoStoreProductSchema,
+  waffoUnresolvedPairSchema,
 } from './plans.ts';

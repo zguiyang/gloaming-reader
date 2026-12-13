@@ -13,6 +13,17 @@ export type BillingPlanId = (typeof BILLING_PLAN_IDS)[number];
 
 export const billingPlanIdSchema = z.enum(BILLING_PLAN_IDS);
 
+/**
+ * Internal entitlement tiers: the sellable plans plus the administrator-only
+ * unlimited tier. `unlimited` is never sold, never persisted on subscriptions,
+ * and never resolvable from Waffo products — it is derived from the user role.
+ */
+export const ENTITLEMENT_PLAN_IDS = [...BILLING_PLAN_IDS, 'unlimited'] as const;
+
+export type EntitlementPlanId = (typeof ENTITLEMENT_PLAN_IDS)[number];
+
+export const entitlementPlanIdSchema = z.enum(ENTITLEMENT_PLAN_IDS);
+
 export const PAID_PLAN_IDS = ['pro', 'max'] as const;
 
 export type PaidPlanId = (typeof PAID_PLAN_IDS)[number];
@@ -85,13 +96,9 @@ export type PutPlanConfigsBody = z.infer<typeof putPlanConfigsBodySchema>;
 
 const waffoIdSchema = z.string().trim().min(1).max(200);
 
-/** Waffo store and product IDs, edited from the admin billing page. */
+/** Waffo store edited from the admin billing page; products are discovered from it live. */
 export const putWaffoConfigBodySchema = z.object({
   storeId: waffoIdSchema,
-  productProMonthly: waffoIdSchema,
-  productProYearly: waffoIdSchema,
-  productMaxMonthly: waffoIdSchema,
-  productMaxYearly: waffoIdSchema,
 });
 
 export type PutWaffoConfigBody = z.infer<typeof putWaffoConfigBodySchema>;
@@ -156,6 +163,36 @@ export type BillingCycle = (typeof BILLING_CYCLES)[number];
 
 export const billingCycleSchema = z.enum(BILLING_CYCLES);
 
+/** One active subscription product pulled from the configured Waffo store. */
+export const waffoStoreProductSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  /** App plan and cycle resolved from product metadata or name; null when unrecognized. */
+  plan: paidPlanIdSchema.nullable(),
+  cycle: billingCycleSchema.nullable(),
+});
+
+export type WaffoStoreProduct = z.infer<typeof waffoStoreProductSchema>;
+
+/** An app plan/cycle pair without exactly one sellable Waffo product. */
+export const waffoUnresolvedPairSchema = z.object({
+  plan: paidPlanIdSchema,
+  cycle: billingCycleSchema,
+  reason: z.enum(['missing', 'ambiguous']),
+});
+
+export type WaffoUnresolvedPair = z.infer<typeof waffoUnresolvedPairSchema>;
+
+/** Response of GET /api/admin/billing/waffo/products — live view of the store. */
+export const waffoProductDiscoverySchema = z.object({
+  storeId: z.string(),
+  fetchedAt: viewDateSchema,
+  products: z.array(waffoStoreProductSchema),
+  unresolved: z.array(waffoUnresolvedPairSchema),
+});
+
+export type WaffoProductDiscovery = z.infer<typeof waffoProductDiscoverySchema>;
+
 /** Self-serve checkout for the signed-in user. */
 export const subscriptionCheckoutBodySchema = z.object({
   plan: paidPlanIdSchema,
@@ -166,7 +203,7 @@ export type SubscriptionCheckoutBody = z.infer<typeof subscriptionCheckoutBodySc
 
 /** Effective plan state of the signed-in user, as rendered by /pricing. */
 export const billingSubscriptionStateSchema = z.object({
-  plan: billingPlanIdSchema,
+  plan: entitlementPlanIdSchema,
   status: subscriptionStatusSchema.nullable(),
   provider: subscriptionProviderSchema.nullable(),
   cycle: billingCycleSchema.nullable(),
@@ -195,7 +232,7 @@ export type QuotaUsage = z.infer<typeof quotaUsageSchema>;
 
 /** Effective plan plus current consumption of every metered window. */
 export const billingUsageStateSchema = z.object({
-  plan: billingPlanIdSchema,
+  plan: entitlementPlanIdSchema,
   aiDaily: quotaUsageSchema,
   ttsDaily: quotaUsageSchema,
   ttsMonthly: quotaUsageSchema,

@@ -74,6 +74,7 @@
     "resetTomorrow": "重置于明天 {time}",
     "resetAt": "重置于 {datetime}",
     "resetOnFirstUse": "首次使用后开始计时",
+    "unlimited": "不受限",
     "booksNote": "包含个人上传与收藏的书",
     "loadFailed": "用量数据加载失败"
   },
@@ -491,6 +492,9 @@
       "max": {
         "name": "Max",
         "description": "托管版最高额度，面向重度阅读。"
+      },
+      "unlimited": {
+        "name": "不受限"
       }
     },
     "limits": {
@@ -498,7 +502,8 @@
       "ttsCharactersPerDay": "语音合成 {limit} 字符/天",
       "ttsCharactersPerMonth": "语音合成 {limit} 字符/月",
       "maxBooks": "书架 {limit} 本"
-    }
+    },
+    "unlimitedState": "当前账户不受套餐限制。"
   },
   "admin": {
     "shell": {
@@ -986,14 +991,18 @@
         "max": "Max"
       },
       "plans": {
-        "title": "套餐限额",
+        "title": "套餐与额度",
         "updatedAt": "更新于 {time}",
         "defaults": "默认值，尚未保存",
         "save": "保存限额",
         "saved": "套餐限额已保存",
         "invertedWarning": "出现了低档位额度高于高档位的情况，再次保存以确认。",
+        "noStore": "未配置店铺",
+        "refreshProducts": "刷新商品",
+        "refreshingProducts": "刷新中…",
         "columns": {
           "plan": "套餐",
+          "products": "Waffo 商品",
           "aiPerDay": "AI 请求/天",
           "ttsPerDay": "语音字符/天",
           "ttsPerMonth": "语音字符/月",
@@ -1001,17 +1010,25 @@
         }
       },
       "waffo": {
-        "title": "Waffo 商品配置",
+        "title": "Waffo 商店",
         "updatedAt": "更新于 {time}",
         "defaults": "尚未配置，结账不可用",
         "save": "保存配置",
         "saved": "Waffo 配置已保存",
         "fields": {
-          "storeId": "店铺 ID",
-          "productProMonthly": "Pro 月付",
-          "productProYearly": "Pro 年付",
-          "productMaxMonthly": "Max 月付",
-          "productMaxYearly": "Max 年付"
+          "storeId": "店铺 ID"
+        },
+        "sync": {
+          "cycles": {
+            "monthly": "月付",
+            "yearly": "年付"
+          },
+          "reasons": {
+            "missing": "无可用商品",
+            "ambiguous": "多个商品同时匹配"
+          },
+          "loading": "同步中…",
+          "unmappedProducts": "未识别商品：{items}（未匹配到套餐，站内不会售卖）"
         }
       },
       "subscriptions": {
@@ -1551,6 +1568,7 @@
         "userNotFound": "没有匹配该邮箱或用户名的账号",
         "subscriptionNotFound": "未找到订阅记录",
         "providerNotConfigured": "支付服务暂不可用，请稍后再试",
+        "discoveryFailed": "无法从 Waffo 读取商品列表，请检查店铺 ID 后重试",
         "checkoutFailed": "无法发起支付，请稍后再试",
         "cancelFailed": "取消订阅失败，请稍后再试",
         "portalUnavailable": "当前订阅不支持在此管理账单",

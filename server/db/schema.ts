@@ -1011,17 +1011,13 @@ export const planQuotaConfig = pgTable('plan_quota_config', {
 });
 
 /**
- * Waffo store and product identifiers for hosted checkout. Singleton row
- * written from the admin billing page; checkout reports an unconfigured
- * provider until a row exists.
+ * Waffo store identifier for hosted checkout. Subscription products are
+ * discovered live from the store by their metadata; only the store choice is
+ * persisted. Singleton row written from the admin billing page.
  */
 export const waffoProductConfig = pgTable('waffo_product_config', {
   id: text('id').primaryKey(),
   storeId: text('store_id').notNull(),
-  productProMonthly: text('product_pro_monthly').notNull(),
-  productProYearly: text('product_pro_yearly').notNull(),
-  productMaxMonthly: text('product_max_monthly').notNull(),
-  productMaxYearly: text('product_max_yearly').notNull(),
   updatedBy: text('updated_by'),
   updatedAt: timestamp('updated_at')
     .defaultNow()
