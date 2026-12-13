@@ -505,6 +505,13 @@
       "when": 1796957667956,
       "tag": "0071_waffo_product_config",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797168377224,
+      "tag": "0072_drop_waffo_product_ids",
+      "breakpoints": true
     }
   ]
 }
