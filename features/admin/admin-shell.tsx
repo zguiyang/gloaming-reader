@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, HardDrive, Menu, ScrollText, Settings } from 'lucide-react';
+import { ArrowLeft, CreditCard, HardDrive, Menu, ScrollText, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
@@ -20,6 +20,8 @@ import { cn } from '@/lib/utils';
 
 type AdminShellProps = {
   children: ReactNode;
+  /** Hosted-only billing surfaces; self-hosted deployments never render the nav item. */
+  billingEnabled: boolean;
 };
 
 type AdminNavItem = {
@@ -29,7 +31,7 @@ type AdminNavItem = {
   isActive: boolean;
 };
 
-function adminNavItems(pathname: string, locale: Locale): AdminNavItem[] {
+function adminNavItems(pathname: string, locale: Locale, billingEnabled: boolean): AdminNavItem[] {
   return [
     {
       href: ADMIN_ROUTES.assets,
@@ -37,6 +39,16 @@ function adminNavItems(pathname: string, locale: Locale): AdminNavItem[] {
       icon: HardDrive,
       isActive: pathname === ADMIN_ROUTES.assets || pathname.startsWith(`${ADMIN_ROUTES.assets}/`),
     },
+    ...(billingEnabled
+      ? [
+          {
+            href: ADMIN_ROUTES.billing,
+            label: t(locale, 'admin.shell.navBilling'),
+            icon: CreditCard,
+            isActive: pathname === ADMIN_ROUTES.billing || pathname.startsWith(`${ADMIN_ROUTES.billing}/`),
+          },
+        ]
+      : []),
     {
       href: ADMIN_ROUTES.config,
       label: t(locale, 'admin.shell.navConfig'),
@@ -74,7 +86,7 @@ function AdminNavButton({ item, onNavigate }: { item: AdminNavItem; onNavigate?:
   );
 }
 
-export function AdminShell({ children }: AdminShellProps) {
+export function AdminShell({ children, billingEnabled }: AdminShellProps) {
   const pathname = usePathname();
   const { locale } = useLocale();
   const { data, isPending } = authClient.useSession();
@@ -127,7 +139,7 @@ export function AdminShell({ children }: AdminShellProps) {
     );
   }
 
-  const navItems = adminNavItems(pathname, locale);
+  const navItems = adminNavItems(pathname, locale, billingEnabled);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden md:flex-row">

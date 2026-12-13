@@ -1,5 +1,7 @@
 import { TRANSLATE_SSE_EVENT, translatePartBodySchema } from '@/shared/translate';
 
+import { enforceAiDailyQuota } from '@/server/domains/billing/quota';
+import { resolveAiSpendScope } from '@/server/domains/provider-scope';
 import { streamTranslatePart } from '@/server/domains/translate/service';
 import { workReadActorFromIdentity } from '@/server/domains/works/access';
 import { jsonFromThrown, parseJsonBody } from '@/server/infra/http/next-json';
@@ -27,6 +29,9 @@ export async function POST(request: Request) {
 
     const body = parsed.data;
     const userId = identity.user.id;
+    if ((await resolveAiSpendScope(userId, 'translate')) === 'instance') {
+      await enforceAiDailyQuota(userId);
+    }
     const actor = workReadActorFromIdentity(identity.user);
 
     const stream = new ReadableStream({

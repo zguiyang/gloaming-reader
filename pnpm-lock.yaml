@@ -35,6 +35,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.101.4
         version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
+      '@waffo/pancake-ts':
+        specifier: 0.30.0
+        version: 0.30.0
       ai:
         specifier: ^7.0.169
         version: 7.0.169(zod@4.6.7)
@@ -2438,6 +2441,10 @@ packages:
 
   '@vitest/utils@3.2.7':
     resolution: {integrity: sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw==}
+
+  '@waffo/pancake-ts@0.30.0':
+    resolution: {integrity: sha512-pIGAHMIke3GEKdzSObhOHP/l1ukN0c0OjdUdJAfxU6XTHwW0xpK6EhgAz4K7k/hs+yYV2HYOfd8Bgwmr8ASV6Q==}
+    engines: {node: '>=20.0.0'}
 
   '@webassemblyjs/ast@1.14.1':
     resolution: {integrity: sha512-nuBEDgQfm1ccRp/8bCQrx1frohyufl4JlbMMZ4P1wpeOfDhF6FQkxZJ1b/e+PLwr6X1Nhw6OLme5usuBWYBvuQ==}
@@ -8065,6 +8072,8 @@ snapshots:
       '@vitest/pretty-format': 3.2.7
       loupe: 3.2.1
       tinyrainbow: 2.0.0
+
+  '@waffo/pancake-ts@0.30.0': {}
 
   '@webassemblyjs/ast@1.14.1':
     dependencies:

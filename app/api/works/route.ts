@@ -1,5 +1,6 @@
 import { EPUB_UPLOAD_MAX_BYTES, personalWorkUploadResultSchema } from '@/shared/works';
 
+import { assertBookCapacity } from '@/server/domains/billing/books';
 import { createPersonalEpubWork } from '@/server/domains/works/personal/personal-epub-upload';
 import { AppError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
@@ -53,6 +54,8 @@ export const POST = withApiError(async (request: Request) => {
   const identity = await requireIdentity(request);
   const limited = await enforceUserRateLimit(request, 'epubUpload', identity.user.id);
   if (limited) return limited;
+
+  await assertBookCapacity(identity.user.id);
 
   const contentType = request.headers.get('content-type') ?? '';
   if (!contentType.toLowerCase().startsWith('multipart/form-data')) {

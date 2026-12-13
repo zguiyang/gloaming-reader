@@ -4,7 +4,7 @@
 
 **Gloaming Reader（书灯阅读）** 是一个 AI 原生英文阅读环境。导入自己的 EPUB，在安静的阅读器里读真实英文；遇到生词、长句或读不懂的段落时，帮助就在当前页面。
 
-[在线体验](https://gloaming.zhaoguiyang.com/) · [快速开始](#快速开始) · [自部署](#自部署)
+[在线体验](https://app.gloamingreader.com/) · [快速开始](#快速开始) · [自部署](#自部署)
 
 <img src="./docs/images/reader.png" width="720" alt="Gloaming Reader 阅读界面">
 
@@ -79,7 +79,7 @@ Gloaming Reader 使用 [GNU Affero 通用公共许可证 v3.0 或更高版本](.
 
 - 可以自托管、修改和再分发，包括商业使用。
 - 如果修改后通过网络向他人提供服务，AGPL 要求向这些用户提供修改后的相应源码。
-- 官方托管服务 https://gloaming.zhaoguiyang.com/ 是最省事的使用方式；自托管免费。
+- 官方托管服务 https://app.gloamingreader.com/ 是最省事的使用方式；自托管免费。
 
 Copyright (C) 2025–2026 zguiyang。见 [NOTICE](./NOTICE)。
 
@@ -89,5 +89,5 @@ Copyright (C) 2025–2026 zguiyang。见 [NOTICE](./NOTICE)。
 
 ## 链接
 
-- 在线体验：https://gloaming.zhaoguiyang.com/
+- 在线体验：https://app.gloamingreader.com/
 - 源码：https://github.com/zguiyang/gloaming-reader

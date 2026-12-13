@@ -39,6 +39,7 @@ const SECRET_ENV_KEYS = new Set([
   'S3_SECRET_ACCESS_KEY',
   'S3_ACCESS_KEY_ID',
   'LLM_CONFIG_ENCRYPTION_KEY',
+  'WAFFO_PRIVATE_KEY',
   'TEST_DATABASE_URL',
 ]);
 
@@ -110,6 +111,18 @@ export const commonEnvSchema = z.object({
   S3_ACCESS_KEY_ID: z.preprocess(emptyToUndefined, z.string().min(1)),
   S3_SECRET_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().min(1)),
   S3_FORCE_PATH_STYLE: z.preprocess(
+    (value) => (value === '' || value === undefined ? 'false' : value),
+    z.enum(['true', 'false']).transform((value) => value === 'true'),
+  ),
+
+  /**
+   * Subscription quotas, /pricing, and admin billing belong to the official
+   * hosted instance. Self-hosted deployments keep every billing surface hidden
+   * and every quota disabled — leave this off unless you run the hosted service.
+   * Lives in the common schema because quota gates are reachable from the
+   * Worker import graph (reader-audio is shared with content parsing).
+   */
+  BILLING_ENABLED: z.preprocess(
     (value) => (value === '' || value === undefined ? 'false' : value),
     z.enum(['true', 'false']).transform((value) => value === 'true'),
   ),

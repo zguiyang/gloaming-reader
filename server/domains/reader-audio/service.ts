@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import type { ReaderAudioManifest, ReaderAudioManifestSegment, ReaderAudioSegment } from '@/shared/reader';
 import type { TtsVoiceRole } from '@/shared/tts';
 
+import { enforceTtsQuota, refundTtsQuota } from '@/server/domains/billing/quota';
 import type { ReaderAudioConfig } from '@/server/domains/reader-audio/config';
 import { resolveReaderAudioConfig } from '@/server/domains/reader-audio/config';
 import {
@@ -211,18 +212,26 @@ export async function getReaderAudioSegment(
       continue;
     }
 
-    // We hold the lease — synthesize exactly once for this claim.
+    // We hold the lease — synthesize exactly once for this claim. Only the
+    // lease holder spends quota; waiters above never double-charge.
     const activeClaim = claim;
     try {
-      const synthesized = await synthesizeReaderAudioSegment({
-        row: config.row,
-        voice: config.voice,
-        synthText: derived.synthText,
-        userId: actor.userId,
-        workId: access.workId,
-        partId,
-        role,
-      });
+      await enforceTtsQuota(actor.userId, derived.textLength);
+      let synthesized;
+      try {
+        synthesized = await synthesizeReaderAudioSegment({
+          row: config.row,
+          voice: config.voice,
+          synthText: derived.synthText,
+          userId: actor.userId,
+          workId: access.workId,
+          partId,
+          role,
+        });
+      } catch (error) {
+        await refundTtsQuota(actor.userId, derived.textLength);
+        throw error;
+      }
       // Each claim writes its own object; an expired holder cannot overwrite the winner.
       const storageKey = buildReaderAudioAttemptStorageKey(identity.storageKey, activeClaim.token);
       await putSegmentObject(storageKey, synthesized.audio);

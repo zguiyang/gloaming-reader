@@ -25,16 +25,6 @@
       "configured": "Configured"
     }
   },
-  "announcement": {
-    "publicBeta": {
-      "regionLabel": "Public beta announcement",
-      "title": "Public beta",
-      "description": "Features may still be unstable. Feedback welcome:",
-      "issue": "Open an Issue",
-      "email": "Email us",
-      "dismiss": "Dismiss announcement"
-    }
-  },
   "nav": {
     "wordmark": "Gloaming",
     "brandHomeAria": "Gloaming home",
@@ -59,12 +49,33 @@
     "localeZhCN": "简体中文",
     "localeEnUS": "English",
     "defaultReaderName": "Reader",
-    "accountMenuAria": "{username}, {email}, {account}"
+    "accountMenuAria": "{username}, {email}, {account}",
+    "subscription": "Subscription",
+    "usage": "Usage"
   },
   "more": {
     "accountSettings": "Account settings",
     "menuAria": "More menu",
     "metaTitle": "More · Gloaming Reader"
+  },
+  "usage": {
+    "metaTitle": "Usage · Gloaming Reader",
+    "title": "Usage",
+    "viewPlans": "View plans",
+    "today": "Today",
+    "month": "This month",
+    "shelf": "Shelf",
+    "metrics": {
+      "aiMessages": "AI messages",
+      "ttsCharacters": "Speech synthesis",
+      "books": "Saved books"
+    },
+    "resetToday": "Resets today at {time}",
+    "resetTomorrow": "Resets tomorrow at {time}",
+    "resetAt": "Resets on {datetime}",
+    "resetOnFirstUse": "Starts counting on first use",
+    "booksNote": "Includes personal uploads and saved books",
+    "loadFailed": "Couldn't load usage data"
   },
   "settings": {
     "title": "Reading settings",
@@ -242,6 +253,13 @@
       "emailVerifiedNo": "Not verified",
       "createdAt": "Joined"
     },
+    "subscription": {
+      "sectionTitle": "Subscription",
+      "viewPlans": "View plans",
+      "viewUsage": "Usage",
+      "billingPortal": "Billing",
+      "manage": "Manage plan"
+    },
     "password": {
       "sectionTitle": "Change password",
       "currentLabel": "Current password",
@@ -378,7 +396,108 @@
       "footnote": "Open and read · Import your own files · Keep reading first"
     },
     "footer": {
-      "tagline": "A quiet place for real reading"
+      "tagline": "A quiet place for real reading",
+      "pricing": "Pricing",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "aup": "AI policy",
+      "refund": "Refund policy"
+    }
+  },
+  "pricing": {
+    "title": "Pricing",
+    "lead": "Hosted Gloaming instances include AI, speech and shelf quotas by plan. Gloaming is open source and free to self-host.",
+    "billing": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlyBadge": "2 months free"
+    },
+    "launchNote": "Launch pricing for the first hosted subscribers. Regular prices: Pro ${proMonthly}/mo or ${proYearly}/yr · Max ${maxMonthly}/mo or ${maxYearly}/yr.",
+    "perMonth": "/mo",
+    "perYear": "/yr",
+    "mostPopular": "Most popular",
+    "currentPlan": "Current plan",
+    "currentPlanWithName": "Current plan: {plan}",
+    "subscribedCta": "Current plan",
+    "upgradeCta": "Upgrade to {plan}",
+    "downgradeCta": "Downgrade to {plan}",
+    "switchCycleCta": "Switch to {cycle}",
+    "manageBilling": "Manage billing",
+    "periodEndLabel": "Active until {date}",
+    "canceledNote": "Ends {date}, then reverts to Free",
+    "cancel": "Cancel plan",
+    "cancelTitle": "Cancel this plan?",
+    "cancelDescription": "All {plan} limits stay active until {date}; the account then reverts to Free.",
+    "cancelKeep": "Keep plan",
+    "cancelConfirm": "Cancel plan",
+    "cancelingDone": "Renewal canceled",
+    "return": {
+      "metaTitle": "Subscription · Gloaming Reader",
+      "titleProcessing": "Confirming your subscription…",
+      "titlePending": "Payment still processing",
+      "titleSuccess": "Subscription active",
+      "titleChange": "Plan change submitted",
+      "bodySuccess": "Your new plan is active. Updated quotas apply right away.",
+      "bodyChange": "Waffo applies the change to your subscription. The updated plan appears here once it takes effect.",
+      "bodyProcessing": "Payment received. This page updates automatically once the subscription activates.",
+      "bodyPending": "Still waiting for confirmation. You can keep reading—the plan updates automatically after payment clears.",
+      "loadFailed": "Couldn't load your subscription.",
+      "viewPlan": "View plan",
+      "goToLibrary": "Go to Library"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "refundLink": "Read the refund policy",
+      "items": {
+        "refund": {
+          "q": "Can I get a refund?",
+          "a": "Yes. A hosted subscription can be refunded within 14 days of payment, once per account."
+        },
+        "cancel": {
+          "q": "What happens when I cancel?",
+          "a": "Your quotas stay active until the end of the current period, then the account reverts to Free. Books and reading history are unaffected."
+        },
+        "quota": {
+          "q": "What happens when I reach a quota?",
+          "a": "Daily quotas reset the next day and never trigger extra charges. Reading stays available; only AI assistance and speech synthesis pause. Cached speech remains free to play."
+        },
+        "byok": {
+          "q": "Can I use my own API key?",
+          "a": "Not on the hosted instance. Hosted AI runs on the models configured for the instance; self-hosted deployments connect their own provider keys."
+        },
+        "yearly": {
+          "q": "How does yearly billing work?",
+          "a": "You pay for a full year upfront, saving roughly 2 months compared to monthly billing."
+        },
+        "selfHost": {
+          "q": "Do I have to pay to self-host?",
+          "a": "No. Gloaming is open source under AGPL-3.0, and self-hosted instances have no billing mechanisms at all."
+        },
+        "priceChange": {
+          "q": "Will prices change later?",
+          "a": "The early-bird price is limited to the first subscribers; the regular price is already listed on this page. Future price changes do not affect active prepaid periods."
+        }
+      }
+    },
+    "plans": {
+      "free": {
+        "name": "Free",
+        "description": "The full reader with daily fair-use quotas."
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Higher AI and speech quotas for regular reading."
+      },
+      "max": {
+        "name": "Max",
+        "description": "The highest hosted quotas for heavy reading."
+      }
+    },
+    "limits": {
+      "aiMessagesPerDay": "{limit} AI requests / day",
+      "ttsCharactersPerDay": "{limit} speech characters / day",
+      "ttsCharactersPerMonth": "{limit} speech characters / month",
+      "maxBooks": "{limit} books on the shelf"
     }
   },
   "admin": {
@@ -386,6 +505,7 @@
       "subtitle": "Admin",
       "contentSubtitle": "Instance operations",
       "navAssets": "Object storage usage",
+      "navBilling": "Billing",
       "navConfig": "Configuration",
       "navLogs": "Logs",
       "signInPrompt": "Sign in to access the admin console.",
@@ -856,6 +976,90 @@
           "failed": "Failed"
         }
       }
+    },
+    "billing": {
+      "title": "Billing",
+      "loadFailed": "Failed to load billing data",
+      "planNames": {
+        "free": "Free",
+        "pro": "Pro",
+        "max": "Max"
+      },
+      "plans": {
+        "title": "Plan limits",
+        "updatedAt": "Updated {time}",
+        "defaults": "Defaults, not yet saved",
+        "save": "Save limits",
+        "saved": "Plan limits saved",
+        "invertedWarning": "A lower plan now allows more than a higher plan. Save again to confirm.",
+        "columns": {
+          "plan": "Plan",
+          "aiPerDay": "AI requests / day",
+          "ttsPerDay": "Speech characters / day",
+          "ttsPerMonth": "Speech characters / month",
+          "books": "Books"
+        }
+      },
+      "waffo": {
+        "title": "Waffo products",
+        "updatedAt": "Updated {time}",
+        "defaults": "Not configured; checkout is unavailable",
+        "save": "Save configuration",
+        "saved": "Waffo configuration saved",
+        "fields": {
+          "storeId": "Store ID",
+          "productProMonthly": "Pro monthly",
+          "productProYearly": "Pro yearly",
+          "productMaxMonthly": "Max monthly",
+          "productMaxYearly": "Max yearly"
+        }
+      },
+      "subscriptions": {
+        "title": "Subscriptions",
+        "searchPlaceholder": "Search email, username, or name",
+        "searchAria": "Search subscriptions",
+        "grant": "Grant",
+        "emptyTitle": "No subscriptions",
+        "columns": {
+          "user": "User",
+          "plan": "Plan",
+          "status": "Status",
+          "periodEnd": "Paid through",
+          "provider": "Source",
+          "actions": "Actions"
+        },
+        "revoke": "Revoke",
+        "revokeTitle": "Revoke subscription?",
+        "revokeDescription": "Quotas drop to the effective plan immediately. Reading progress and library data are untouched.",
+        "revokeConfirm": "Revoke",
+        "revoked": "Subscription revoked",
+        "grantTitle": "Grant subscription",
+        "grantDescription": "Match an existing account by its exact email or username.",
+        "grantSubmit": "Grant",
+        "granted": "Subscription granted",
+        "fields": {
+          "user": "Email or username",
+          "userPlaceholder": "reader@example.com",
+          "plan": "Plan",
+          "periodEnd": "Paid through"
+        },
+        "validation": {
+          "userRequired": "Email or username is required",
+          "periodEndFuture": "Paid-through date must be in the future"
+        },
+        "statuses": {
+          "active": "Active",
+          "trialing": "Trialing",
+          "past_due": "Past due",
+          "canceled": "Canceled",
+          "expired": "Expired"
+        },
+        "providers": {
+          "manual": "Manual",
+          "mor": "MOR",
+          "waffo": "Waffo"
+        }
+      }
     }
   },
   "content": {
@@ -1222,7 +1426,8 @@
         "cleanupJob": "Cleanup job not found",
         "wordDefinition": "No dictionary definition found for \"{word}\"",
         "userTag": "Tag not found",
-        "asset": "Asset not found"
+        "asset": "Asset not found",
+        "generic": "Not found"
       },
       "upload": {
         "fileTooLarge": "File size exceeds the limit ({maxMb}MB)",
@@ -1332,6 +1537,25 @@
       },
       "library": {
         "userTagNameExists": "You already have a tag with that name"
+      },
+      "quota": {
+        "aiDailyExceeded": "Daily AI limit reached ({limit} requests). Resets in {resetInMinutes} min.",
+        "ttsDailyExceeded": "Daily speech limit reached ({limit} characters). Resets in {resetInMinutes} min.",
+        "ttsMonthlyExceeded": "Monthly speech limit reached ({limit} characters). Resets in {resetInDays} days.",
+        "booksExceeded": "Your shelf is full ({limit} books). Delete a book to add another."
+      },
+      "billing": {
+        "userNotFound": "No account matches that email or username",
+        "subscriptionNotFound": "Subscription not found",
+        "providerNotConfigured": "Payments are not available right now. Please try again later.",
+        "checkoutFailed": "Could not start checkout. Please try again.",
+        "cancelFailed": "Could not cancel the subscription. Please try again.",
+        "portalUnavailable": "Billing management is not available for this subscription.",
+        "portalFailed": "Could not open billing management. Please try again.",
+        "manualSubscription": "This subscription was granted manually and can't be changed here.",
+        "planChangeUnavailable": "Plan changes aren't available for this subscription.",
+        "planChangeWindow": "Too close to the renewal date. Try again after the next renewal.",
+        "alreadyOnPlan": "You're already on this plan and billing cycle."
       }
     }
   }

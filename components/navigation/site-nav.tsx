@@ -20,7 +20,13 @@ import { useLocale } from '@/lib/locale-context';
  * Top site chrome for Landing + AppShell.
  * Desktop: primary links in-header. Mobile App: brand, upload, and account actions above the bottom tabs.
  */
-export function SiteNav({ showUpload = false }: { showUpload?: boolean }) {
+export function SiteNav({
+  showUpload = false,
+  billingEnabled = false,
+}: {
+  showUpload?: boolean;
+  billingEnabled?: boolean;
+}) {
   const { locale } = useLocale();
   const navCopy = useMemo(() => getNavCopy(locale), [locale]);
   const { user, isPending, username, email, initial, image, isAdmin, signOut } = useNavAccount();
@@ -72,6 +78,7 @@ export function SiteNav({ showUpload = false }: { showUpload?: boolean }) {
                 initial={initial}
                 image={image}
                 isAdmin={isAdmin}
+                billingEnabled={billingEnabled}
                 open={isAccountOpen}
                 onOpenChange={setIsAccountOpen}
                 onSignOut={signOut}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Settings, UserCircleIcon } from 'lucide-react';
+import { CreditCard, Gauge, Settings, UserCircleIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
@@ -11,12 +11,13 @@ import { AUTH_ROUTES } from '@/constants';
 import { useAuthDialog } from '@/features/auth';
 import { MoreMenuRow } from '@/features/more/more-menu-row';
 import { MoreUserHeader } from '@/features/more/more-user-header';
+import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
 import { authClient, resolveAuthErrorMessage } from '@/lib/auth';
 import { useSession } from '@/lib/auth/session';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
 
-export function MorePage() {
+export function MorePage({ billingEnabled = false }: { billingEnabled?: boolean }) {
   const router = useRouter();
   const { locale } = useLocale();
   const { openLogin } = useAuthDialog();
@@ -35,6 +36,11 @@ export function MorePage() {
   const email = user?.email?.trim() || '';
   const initial = username.slice(0, 1).toUpperCase();
   const image = user?.image?.trim() || null;
+
+  const subscriptionQuery = useBillingSubscriptionQuery(billingEnabled && Boolean(user));
+  const subscriptionPlan = subscriptionQuery.data?.plan ?? null;
+  const planBadge = subscriptionPlan ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
+  const planBadgeTone = subscriptionPlan === 'free' ? 'muted' : 'primary';
 
   async function signOut() {
     const { error } = await authClient.signOut();
@@ -60,6 +66,8 @@ export function MorePage() {
         initial={initial}
         image={image}
         isSignedIn={Boolean(user)}
+        planBadge={planBadge}
+        planBadgeTone={planBadgeTone}
         onSignOut={() => void signOut()}
         onSignIn={() => openLogin()}
       />
@@ -76,6 +84,20 @@ export function MorePage() {
             icon={<UserCircleIcon className="size-5" strokeWidth={1.5} aria-hidden />}
             label={t(locale, 'more.accountSettings')}
           />
+          {billingEnabled ? (
+            <MoreMenuRow
+              href="/pricing"
+              icon={<CreditCard className="size-5" strokeWidth={1.5} aria-hidden />}
+              label={t(locale, 'nav.subscription')}
+            />
+          ) : null}
+          {billingEnabled ? (
+            <MoreMenuRow
+              href="/usage"
+              icon={<Gauge className="size-5" strokeWidth={1.5} aria-hidden />}
+              label={t(locale, 'nav.usage')}
+            />
+          ) : null}
         </ul>
       </nav>
     </div>

@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { commonEnvSchema, formatEnvValidationError, loadCommonEnvConfig } from '@/server/infra/config/env-common';
 
+const emptyToUndefined = (value: unknown) => (value === '' || value === undefined ? undefined : value);
+
 /** API-only environment required by HTTP, Better Auth, and transactional mail. */
 const apiEnvSchema = commonEnvSchema.extend({
   HOST: z.string().min(1).default('localhost'),
@@ -45,6 +47,17 @@ const apiEnvSchema = commonEnvSchema.extend({
   RESEND_API_KEY: z.preprocess((value) => (value === '' || value === undefined ? undefined : value), z.string().min(1)),
   MAIL_FROM_ADDRESS: z.string().email(),
   MAIL_FROM_NAME: z.string().min(1),
+
+  /**
+   * Waffo Pancake (Merchant of Record) API credentials. Store and product IDs
+   * are configured from the admin billing page, not the environment.
+   */
+  WAFFO_MERCHANT_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  WAFFO_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  WAFFO_ENVIRONMENT: z.preprocess(
+    (value) => (value === '' || value === undefined ? 'test' : value),
+    z.enum(['test', 'prod']),
+  ),
 });
 
 const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
@@ -54,6 +67,19 @@ const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
       path: ['AUTH_RATE_LIMIT_ENABLED'],
       message: 'must stay enabled in production',
     });
+  }
+
+  if (config.BILLING_ENABLED) {
+    const required = ['WAFFO_MERCHANT_ID', 'WAFFO_PRIVATE_KEY'] as const;
+    for (const key of required) {
+      if (!config[key]) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: 'is required when BILLING_ENABLED is true',
+        });
+      }
+    }
   }
 
   const hasClientId = Boolean(config.GITHUB_CLIENT_ID);
