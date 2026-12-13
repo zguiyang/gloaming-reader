@@ -4,7 +4,7 @@
 
 **Gloaming Reader（书灯阅读）** is an AI-native English reading environment. Bring your own EPUB, read in a calm, book-like reader, and get help in context when a word, sentence, or paragraph blocks you.
 
-[Live demo](https://gloaming.zhaoguiyang.com/) · [Quick start](#quick-start) · [Self-hosting](#self-hosting)
+[Live demo](https://app.gloamingreader.com/) · [Quick start](#quick-start) · [Self-hosting](#self-hosting)
 
 <img src="./docs/images/reader.png" width="720" alt="Gloaming Reader reading view">
 
@@ -79,7 +79,7 @@ Gloaming Reader is licensed under the [GNU Affero General Public License v3.0 or
 
 - You can self-host, modify, and redistribute it, including for commercial use.
 - If you modify it and make it available to others over a network, the AGPL requires you to offer those users the corresponding source.
-- The official hosted service at https://gloaming.zhaoguiyang.com/ is the easiest way to use it; self-hosting is free.
+- The official hosted service at https://app.gloamingreader.com/ is the easiest way to use it; self-hosting is free.
 
 Copyright (C) 2025–2026 zguiyang. See [NOTICE](./NOTICE).
 
@@ -89,5 +89,5 @@ Issues and pull requests are welcome. For larger changes, open an issue first so
 
 ## Links
 
-- Live demo: https://gloaming.zhaoguiyang.com/
+- Live demo: https://app.gloamingreader.com/
 - Source: https://github.com/zguiyang/gloaming-reader

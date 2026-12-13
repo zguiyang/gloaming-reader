@@ -7,7 +7,7 @@ import { LegalPageShell } from '@/features/legal/legal-page';
 
 export const metadata: Metadata = { title: 'Privacy Policy' };
 
-const SUPPORT_EMAIL = 'support@gloaming.zhaoguiyang.com';
+const SUPPORT_EMAIL = 'zhaoguiyang18@outlook.com';
 
 export default function PrivacyPage() {
   if (!env.BILLING_ENABLED) {

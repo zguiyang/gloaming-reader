@@ -7,7 +7,7 @@ import { LegalPageShell } from '@/features/legal/legal-page';
 
 export const metadata: Metadata = { title: 'Refund Policy' };
 
-const SUPPORT_EMAIL = 'support@gloaming.zhaoguiyang.com';
+const SUPPORT_EMAIL = 'zhaoguiyang18@outlook.com';
 
 export default function RefundPage() {
   if (!env.BILLING_ENABLED) {
