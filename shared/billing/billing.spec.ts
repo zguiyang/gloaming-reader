@@ -13,6 +13,7 @@ import {
   subscriptionViewSchema,
   waffoConfigResponseSchema,
   waffoConfigViewSchema,
+  waffoProductDiscoverySchema,
 } from './index.ts';
 
 describe('billing plan contracts', () => {
@@ -91,23 +92,35 @@ describe('billing plan contracts', () => {
     expect(billingSubscriptionStateSchema.safeParse({ ...state, plan: 'free', provider: null }).success).toBe(true);
   });
 
-  it('validates Waffo store and product config payloads', () => {
-    const body = {
-      storeId: 'STO_4ZIHsvtZbwWXMOkALGvETp',
-      productProMonthly: 'PROD_7d3Kb638eXmk0qgsrYDlDl',
-      productProYearly: 'PROD_7YkUaTxTMkRetbpAtS1WJA',
-      productMaxMonthly: 'PROD_64jRilCHIMQFrcBSoSe2Rv',
-      productMaxYearly: 'PROD_0Ke7uxrTB35YMKdlYT5bVt',
-    };
-    expect(putWaffoConfigBodySchema.safeParse(body).success).toBe(true);
-    expect(putWaffoConfigBodySchema.safeParse({ ...body, storeId: '  ' }).success).toBe(false);
-    expect(putWaffoConfigBodySchema.safeParse({ ...body, productMaxYearly: '' }).success).toBe(false);
-    expect(waffoConfigViewSchema.safeParse({ ...body, updatedAt: null }).success).toBe(true);
+  it('validates the Waffo store config payload', () => {
+    expect(putWaffoConfigBodySchema.safeParse({ storeId: 'STO_4ZIHsvtZbwWXMOkALGvETp' }).success).toBe(true);
+    expect(putWaffoConfigBodySchema.safeParse({ storeId: '  ' }).success).toBe(false);
+    expect(waffoConfigViewSchema.safeParse({ storeId: 'STO_1', updatedAt: null }).success).toBe(true);
     expect(waffoConfigResponseSchema.safeParse({ config: null }).success).toBe(true);
     expect(
-      waffoConfigResponseSchema.safeParse({ config: { ...body, updatedAt: new Date().toISOString() } }).success,
+      waffoConfigResponseSchema.safeParse({ config: { storeId: 'STO_1', updatedAt: new Date().toISOString() } })
+        .success,
     ).toBe(true);
     expect(waffoConfigResponseSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('parses Waffo store product discovery payloads', () => {
+    const discovery = {
+      storeId: 'STO_1',
+      fetchedAt: new Date().toISOString(),
+      products: [
+        { productId: 'PROD_a', name: 'Pro Monthly', plan: 'pro', cycle: 'monthly' },
+        { productId: 'PROD_b', name: 'Legacy', plan: null, cycle: null },
+      ],
+      unresolved: [
+        { plan: 'pro', cycle: 'yearly', reason: 'missing' },
+        { plan: 'max', cycle: 'monthly', reason: 'ambiguous' },
+      ],
+    };
+    expect(waffoProductDiscoverySchema.safeParse(discovery).success).toBe(true);
+    expect(waffoProductDiscoverySchema.safeParse({ ...discovery, products: [{ productId: 'PROD_a' }] }).success).toBe(
+      false,
+    );
   });
 
   it('parses a hosted checkout result and rejects malformed ones', () => {

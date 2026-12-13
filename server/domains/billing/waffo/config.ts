@@ -13,10 +13,6 @@ const SINGLETON_ID = 'default';
 function toView(row: typeof waffoProductConfigTable.$inferSelect): WaffoConfigView {
   return {
     storeId: row.storeId,
-    productProMonthly: row.productProMonthly,
-    productProYearly: row.productProYearly,
-    productMaxMonthly: row.productMaxMonthly,
-    productMaxYearly: row.productMaxYearly,
     updatedAt: row.updatedAt,
   };
 }
@@ -54,7 +50,7 @@ async function readFromDb(): Promise<WaffoConfigView | null> {
   }
 }
 
-/** Store and product IDs for hosted checkout; null until an admin saves them. */
+/** Store used by hosted checkout; null until an admin saves it. */
 export async function getWaffoConfig(): Promise<WaffoConfigView | null> {
   const cached = await readCache();
   if (cached) {
@@ -77,11 +73,11 @@ export async function invalidateWaffoConfigCache(): Promise<void> {
 
 export async function updateWaffoConfig(body: PutWaffoConfigBody, updatedBy: string): Promise<WaffoConfigView> {
   const now = new Date();
-  const values = { ...body, updatedBy, updatedAt: now };
+  const values = { storeId: body.storeId, updatedBy, updatedAt: now };
   await db
     .insert(waffoProductConfigTable)
     .values({ id: SINGLETON_ID, ...values })
     .onConflictDoUpdate({ target: waffoProductConfigTable.id, set: values });
   await invalidateWaffoConfigCache();
-  return { ...body, updatedAt: now };
+  return { storeId: body.storeId, updatedAt: now };
 }

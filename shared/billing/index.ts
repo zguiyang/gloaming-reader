@@ -22,6 +22,9 @@ export type {
   SubscriptionView,
   WaffoConfigResponse,
   WaffoConfigView,
+  WaffoProductDiscovery,
+  WaffoStoreProduct,
+  WaffoUnresolvedPair,
 } from './plans.ts';
 export {
   BILLING_CYCLES,
@@ -53,4 +56,7 @@ export {
   subscriptionViewSchema,
   waffoConfigResponseSchema,
   waffoConfigViewSchema,
+  waffoProductDiscoverySchema,
+  waffoStoreProductSchema,
+  waffoUnresolvedPairSchema,
 } from './plans.ts';

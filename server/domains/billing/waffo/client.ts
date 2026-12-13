@@ -1,7 +1,6 @@
 import { WaffoPancake, type CashierLanguage } from '@waffo/pancake-ts';
 
 import type { Locale } from '@/i18n';
-import type { BillingCycle, PaidPlanId } from '@/shared/billing';
 
 import { env } from '@/server/infra/config/env';
 import { HTTP_STATUS } from '@/server/shared/constants';
@@ -42,24 +41,6 @@ export async function requireWaffoStoreId(): Promise<string> {
     throw new AppError(HTTP_STATUS.INTERNAL_ERROR, ERROR_CODES.BILLING.PROVIDER_NOT_CONFIGURED);
   }
   return config.storeId;
-}
-
-export async function waffoProductId(plan: PaidPlanId, cycle: BillingCycle): Promise<string> {
-  const config = await getWaffoConfig();
-  const productId =
-    config == null
-      ? undefined
-      : plan === 'pro'
-        ? cycle === 'monthly'
-          ? config.productProMonthly
-          : config.productProYearly
-        : cycle === 'monthly'
-          ? config.productMaxMonthly
-          : config.productMaxYearly;
-  if (!productId) {
-    throw new AppError(HTTP_STATUS.INTERNAL_ERROR, ERROR_CODES.BILLING.PROVIDER_NOT_CONFIGURED);
-  }
-  return productId;
 }
 
 export function toCashierLanguage(locale: Locale): CashierLanguage {
