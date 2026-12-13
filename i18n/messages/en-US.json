@@ -463,7 +463,7 @@
         },
         "byok": {
           "q": "Can I use my own API key?",
-          "a": "On Pro and above, you can plug in your own LLM API key; AI requests then don’t count against the daily quota."
+          "a": "Not on the hosted instance. Hosted AI runs on the models configured for the instance; self-hosted deployments connect their own provider keys."
         },
         "yearly": {
           "q": "How does yearly billing work?",
