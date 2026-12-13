@@ -74,6 +74,7 @@
     "resetTomorrow": "Resets tomorrow at {time}",
     "resetAt": "Resets on {datetime}",
     "resetOnFirstUse": "Starts counting on first use",
+    "unlimited": "Unlimited",
     "booksNote": "Includes personal uploads and saved books",
     "loadFailed": "Couldn't load usage data"
   },
@@ -491,6 +492,9 @@
       "max": {
         "name": "Max",
         "description": "The highest hosted quotas for heavy reading."
+      },
+      "unlimited": {
+        "name": "Unlimited"
       }
     },
     "limits": {
@@ -498,7 +502,8 @@
       "ttsCharactersPerDay": "{limit} speech characters / day",
       "ttsCharactersPerMonth": "{limit} speech characters / month",
       "maxBooks": "{limit} books on the shelf"
-    }
+    },
+    "unlimitedState": "This account is not limited by plan quotas."
   },
   "admin": {
     "shell": {

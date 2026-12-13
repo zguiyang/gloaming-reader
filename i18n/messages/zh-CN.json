@@ -74,6 +74,7 @@
     "resetTomorrow": "重置于明天 {time}",
     "resetAt": "重置于 {datetime}",
     "resetOnFirstUse": "首次使用后开始计时",
+    "unlimited": "不受限",
     "booksNote": "包含个人上传与收藏的书",
     "loadFailed": "用量数据加载失败"
   },
@@ -491,6 +492,9 @@
       "max": {
         "name": "Max",
         "description": "托管版最高额度，面向重度阅读。"
+      },
+      "unlimited": {
+        "name": "不受限"
       }
     },
     "limits": {
@@ -498,7 +502,8 @@
       "ttsCharactersPerDay": "语音合成 {limit} 字符/天",
       "ttsCharactersPerMonth": "语音合成 {limit} 字符/月",
       "maxBooks": "书架 {limit} 本"
-    }
+    },
+    "unlimitedState": "当前账户不受套餐限制。"
   },
   "admin": {
     "shell": {
