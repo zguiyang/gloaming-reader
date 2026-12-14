@@ -1455,7 +1455,7 @@
         "unsupportedMime": "Unsupported file type",
         "contentInvalid": "{reason}",
         "epubOnly": "Only EPUB books are supported. Confirm a complete download; add a .epub suffix if missing, or try another source.",
-        "epubNotZip": "This file is not a valid EPUB (ZIP container with an EPUB mimetype). Re-download a complete file and try again."
+        "epubNotZip": "This file is not a valid EPUB (missing META-INF/container.xml). Re-download a complete file and try again."
       },
       "work": {
         "uploadEpubFailed": "Failed to upload book",

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { contentAsset as contentAssetTable, readingWork as readingWorkTable } from '@/server/db';
 import type { WorkProcessingStatus, WorkVisibility } from '@/shared/works';
-import { ensureEpubFileName, EPUB_UPLOAD_MAX_BYTES, looksLikeEpubContainer } from '@/shared/works';
+import { ensureEpubFileName, EPUB_UPLOAD_MAX_BYTES, looksLikeEpubArchive } from '@/shared/works';
 
 import { JOB_CONTENT_PARSE } from '@/jobs/content-parse';
 import {
@@ -32,7 +32,7 @@ export const EPUB_UPLOAD_SPEC: UploadSpec = {
   allowedMimeTypes: [EPUB_ORIGIN_MIME_TYPE, 'application/zip', 'application/octet-stream'],
   maxBytes: EPUB_UPLOAD_MAX_BYTES,
   allowContentExtensionFallback: true,
-  validateContent: (body) => (looksLikeEpubContainer(body) ? null : ERROR_CODES.UPLOAD.EPUB_NOT_ZIP),
+  validateContent: (body) => (looksLikeEpubArchive(body) ? null : ERROR_CODES.UPLOAD.EPUB_NOT_ZIP),
   keyBuilder: (contentHash) => `epub/${contentHash}.epub`,
 };
 

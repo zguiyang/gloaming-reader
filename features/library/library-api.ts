@@ -13,17 +13,20 @@ import {
 } from '@/shared/library';
 import { userTagTranslationsResultSchema } from '@/shared/library';
 import {
-  EPUB_SNIFF_WINDOW_BYTES,
+  EPUB_CONTAINER_ENTRY_NAME,
+  EPUB_SNIFF_TAIL_BYTES,
   EPUB_UPLOAD_MAX_BYTES,
   ensureEpubFileName,
+  findZipCentralDirectory,
   hasEpubExtension,
-  looksLikeEpubContainer,
+  hasZipLocalFileHeader,
   personalWorkDeleteResultSchema,
   type PersonalWorkUpdate,
   type PersonalWorkUpdateResult,
   personalWorkUpdateResultSchema,
   type PersonalWorkUploadResult,
   personalWorkUploadResultSchema,
+  zipCentralDirectoryEntryNames,
 } from '@/shared/works';
 
 import { getLibrary } from '@/features/library/library-public';
@@ -186,13 +189,34 @@ export type PersonalEpubClientError = 'format' | 'size';
 export type PreparedPersonalEpub =
   { ok: true; file: File; renamed: boolean } | { ok: false; error: PersonalEpubClientError };
 
+/** Preflight only; the server repeats the same structural check before storage. */
+async function looksLikeEpubFile(file: File): Promise<boolean> {
+  if (file.size < 22) {
+    return false;
+  }
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (!hasZipLocalFileHeader(head)) {
+    return false;
+  }
+  const tailLength = Math.min(file.size, EPUB_SNIFF_TAIL_BYTES);
+  const tail = new Uint8Array(await file.slice(file.size - tailLength).arrayBuffer());
+  const directory = findZipCentralDirectory(tail, file.size);
+  if (!directory) {
+    return false;
+  }
+  const cdBytes = new Uint8Array(
+    await file.slice(directory.cdOffset, directory.cdOffset + directory.cdSize).arrayBuffer(),
+  );
+  const names = zipCentralDirectoryEntryNames(cdBytes);
+  return names?.has(EPUB_CONTAINER_ENTRY_NAME) ?? false;
+}
+
 export async function preparePersonalEpubFile(file: File): Promise<PreparedPersonalEpub> {
   if (file.size > EPUB_UPLOAD_MAX_BYTES) {
     return { ok: false, error: 'size' };
   }
 
-  const header = new Uint8Array(await file.slice(0, EPUB_SNIFF_WINDOW_BYTES).arrayBuffer());
-  if (!looksLikeEpubContainer(header)) {
+  if (!(await looksLikeEpubFile(file))) {
     return { ok: false, error: 'format' };
   }
 
