@@ -1458,7 +1458,7 @@
         "unsupportedMime": "文件类型不受支持",
         "contentInvalid": "{reason}",
         "epubOnly": "仅支持 EPUB 电子书。请确认文件已完整下载；若缺少 .epub 后缀可手动补上，或换用来源后重试。",
-        "epubNotZip": "文件内容不是有效的 EPUB（需为含 mimetype 的 ZIP 容器）。请重新下载完整文件后再试。"
+        "epubNotZip": "文件内容不是有效的 EPUB（缺少 META-INF/container.xml）。请重新下载完整文件后再试。"
       },
       "work": {
         "uploadEpubFailed": "上传书籍失败",
