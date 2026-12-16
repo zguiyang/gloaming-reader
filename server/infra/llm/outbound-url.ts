@@ -32,6 +32,10 @@ function isPrivateIpv4(host: string): boolean {
   if (a === 192 && b === 168) {
     return true;
   }
+  // Carrier-grade NAT (100.64.0.0/10) — reachable internal space on some hosts.
+  if (a === 100 && b >= 64 && b <= 127) {
+    return true;
+  }
   return false;
 }
 
@@ -70,6 +74,25 @@ function isBlockedHost(hostname: string): boolean {
   // An IPv4 address can still be spelled as an IPv4-mapped IPv6 suffix.
   const dottedSuffix = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(normalized)?.[1];
   if (dottedSuffix && isPrivateIpv4(dottedSuffix)) {
+    return true;
+  }
+  if (normalized.includes(':')) {
+    return !isPublicIpv6(normalized);
+  }
+  return isPrivateIpv4(normalized);
+}
+
+/**
+ * Whether a resolved IP address points at private/internal space. Used at
+ * connection time (DNS lookup hook) so a public hostname resolving to a
+ * private address — including DNS rebinding — cannot be dialed.
+ */
+export function isBlockedIp(ip: string): boolean {
+  const normalized = ip
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+  if (!normalized) {
     return true;
   }
   if (normalized.includes(':')) {

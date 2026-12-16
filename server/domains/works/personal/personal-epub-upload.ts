@@ -6,6 +6,7 @@ import type { WorkProcessingStatus } from '@/shared/works';
 
 import { contentAsset as contentAssetTable, readingWork as readingWorkTable } from '@/server/db';
 import { releaseUploadedObject } from '@/server/domains/assets/uploads';
+import { assertBookCapacity } from '@/server/domains/billing/books';
 import {
   createEpubIngestWork,
   enqueueCoreEpubParse,
@@ -111,16 +112,37 @@ export async function createPersonalEpubWork(input: {
   }
 
   const retryJobToken = randomUUID();
-  const work = await createEpubIngestWork({
-    fileName,
-    meta: source.meta,
-    reused: source.duplicated,
-    originKind: 'user_epub',
-    ownerUserId: input.userId,
-    visibility: 'private',
-    processingStatus: 'uploaded',
-    retryJobToken,
-  });
+  let work: Awaited<ReturnType<typeof createEpubIngestWork>>;
+  try {
+    work = await db.transaction(async (tx) => {
+      // Serialize this user's uploads so the shelf-capacity check and the Work
+      // insert form one atomic unit; concurrent uploads cannot both pass the
+      // check-then-act window. The route-level check stays as a fast pre-gate.
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${input.userId}))`);
+      await assertBookCapacity(input.userId);
+      return createEpubIngestWork(
+        {
+          fileName,
+          meta: source.meta,
+          reused: source.duplicated,
+          originKind: 'user_epub',
+          ownerUserId: input.userId,
+          visibility: 'private',
+          processingStatus: 'uploaded',
+          retryJobToken,
+        },
+        tx,
+      );
+    });
+  } catch (error) {
+    // The caller-owned transaction did not insert anything; undo the object ref.
+    try {
+      await releaseUploadedObject(source.meta.storageKey);
+    } catch {
+      // Best-effort; orphaned refs are recoverable via admin object scan.
+    }
+    throw error;
+  }
 
   try {
     await enqueueCoreEpubParse({ workId: work.id, retryJobToken, currentStatus: 'uploaded' });

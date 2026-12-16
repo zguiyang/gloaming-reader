@@ -56,11 +56,36 @@ function localDevTrustedOrigins(frontendUrl: string): string[] {
   return [...origins];
 }
 
+/**
+ * Align Better Auth's rate-limit IP resolution with the app limiter
+ * (getClientIpFromRequest): only read forwarded headers when a trusted proxy
+ * overwrites them. Without trust, read no header at all so production falls
+ * back to the shared bucket instead of letting clients rotate a spoofable
+ * single-valued X-Forwarded-For. With trust, prefer Cloudflare's overwritten
+ * CF-Connecting-IP, then XFF (rightmost untrusted hop when TRUSTED_PROXY_CIDRS
+ * is set), then X-Real-IP.
+ */
+function authIpAddressConfig(): { ipAddressHeaders: string[]; trustedProxies?: string[] } {
+  if (!env.TRUST_PROXY_HEADERS) {
+    return { ipAddressHeaders: [] };
+  }
+  const trustedProxies = env.TRUSTED_PROXY_CIDRS?.split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return {
+    ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for', 'x-real-ip'],
+    ...(trustedProxies?.length ? { trustedProxies } : {}),
+  };
+}
+
 export const auth = betterAuth({
   // Public origin browsers use (same-origin Next Route Handlers).
   baseURL: env.FRONTEND_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: localDevTrustedOrigins(env.FRONTEND_URL),
+  advanced: {
+    ipAddress: authIpAddressConfig(),
+  },
   database: drizzleAdapter(authDatabase, {
     provider: 'pg',
     transaction: true,

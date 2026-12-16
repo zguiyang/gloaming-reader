@@ -21,10 +21,13 @@ export type WaffoSubscriptionEventData = {
   currentPeriodEnd?: string;
   /** Display-string amount actually refunded; only on refund.* events. */
   refundedAmount?: string;
+  /** Server-injected buyer identity from the checkout session; absent on store-direct purchases. */
+  merchantProvidedBuyerIdentity?: string;
 };
 
 export type ExistingWaffoSubscription = {
   plan: BillingPlanId;
+  status: SubscriptionStatus;
   providerSubscriptionId: string | null;
   currentPeriodStart: Date | null;
   currentPeriodEnd: Date | null;
@@ -111,6 +114,25 @@ function defaultPeriodEnd(now: Date, cycle: BillingCycle | null): Date {
 
 function orderMatches(data: WaffoSubscriptionEventData, existing: ExistingWaffoSubscription | null): boolean {
   return Boolean(existing && data.orderId && existing.providerSubscriptionId === data.orderId);
+}
+
+/**
+ * An activation-style upsert would replace a different, still-active paid
+ * subscription. That is only legitimate when the order originated from a
+ * server-created checkout for this exact user (the injected buyer identity
+ * matches). Store-direct purchases resolve users by email fallback and must
+ * not be able to overwrite someone else's paid plan — for example buying a
+ * cheap plan with a victim's email and then refunding it.
+ */
+export function isUnverifiedOverwrite(
+  data: WaffoSubscriptionEventData,
+  existing: ExistingWaffoSubscription | null,
+  resolvedUserId: string,
+): boolean {
+  if (!existing || existing.plan === 'free') return false;
+  if (existing.status !== 'active' && existing.status !== 'trialing') return false;
+  if (data.orderId && data.orderId === existing.providerSubscriptionId) return false;
+  return data.merchantProvidedBuyerIdentity !== resolvedUserId;
 }
 
 /**

@@ -34,6 +34,17 @@ const apiEnvSchema = commonEnvSchema.extend({
     z.enum(['true', 'false']).transform((value) => value === 'true'),
   ),
 
+  /**
+   * Comma-separated trusted proxy IPs/CIDRs for Better Auth's X-Forwarded-For
+   * chain stripping (e.g. the Nginx hop). Only needed when the proxy appends
+   * to X-Forwarded-For instead of overwriting it; Cloudflare's single-valued
+   * CF-Connecting-IP works without it. Requires TRUST_PROXY_HEADERS=true.
+   */
+  TRUSTED_PROXY_CIDRS: z.preprocess(
+    (value) => (value === '' || value === undefined ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+
   /** Optional OAuth credentials; each provider must be configured as a pair. */
   GITHUB_CLIENT_ID: z.preprocess(
     (value) => (value === '' || value === undefined ? undefined : value),
