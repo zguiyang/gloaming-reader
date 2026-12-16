@@ -19,6 +19,8 @@ export type WaffoSubscriptionEventData = {
   billingPeriod?: string;
   currentPeriodStart?: string;
   currentPeriodEnd?: string;
+  /** Display-string amount actually refunded; only on refund.* events. */
+  refundedAmount?: string;
 };
 
 export type ExistingWaffoSubscription = {
@@ -187,6 +189,23 @@ export function mapWaffoSubscriptionEvent(
         kind: 'update',
         status: 'past_due',
         currentPeriodEnd: parseWaffoDate(data.currentPeriodEnd) ?? existing!.currentPeriodEnd ?? undefined,
+      };
+    }
+
+    // A refund or chargeback against the current order revokes the paid plan
+    // immediately (the public refund policy ends the plan when the refund is
+    // issued). Prorated credits from a plan change target the superseded order
+    // and fail `orderMatches`, so they cannot revoke the new subscription.
+    case WebhookEventType.RefundSucceeded:
+    case WebhookEventType.ChargebackFiled: {
+      if (!orderMatches(data, existing)) {
+        return { kind: 'none', reason: 'order_mismatch' };
+      }
+      return {
+        kind: 'update',
+        status: 'expired',
+        currentPeriodEnd: now,
+        cancelAtPeriodEnd: false,
       };
     }
 

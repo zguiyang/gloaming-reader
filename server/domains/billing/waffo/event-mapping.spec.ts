@@ -150,4 +150,51 @@ describe('mapWaffoSubscriptionEvent', () => {
       reason: 'state_unchanged',
     });
   });
+
+  it('expires the subscription immediately on a matching refund', () => {
+    expect(
+      mapWaffoSubscriptionEvent('refund.succeeded', { orderId: 'ORD_old', refundedAmount: '59.00' }, existing, now),
+    ).toEqual({
+      kind: 'update',
+      status: 'expired',
+      currentPeriodEnd: now,
+      cancelAtPeriodEnd: false,
+    });
+  });
+
+  it('expires the subscription immediately on a matching chargeback', () => {
+    expect(mapWaffoSubscriptionEvent('chargeback.filed', { orderId: 'ORD_old' }, existing, now)).toEqual({
+      kind: 'update',
+      status: 'expired',
+      currentPeriodEnd: now,
+      cancelAtPeriodEnd: false,
+    });
+  });
+
+  it('ignores refund and chargeback events from a superseded order', () => {
+    const superseded = { ...existing, providerSubscriptionId: 'ORD_new' };
+    expect(mapWaffoSubscriptionEvent('refund.succeeded', { orderId: 'ORD_old' }, superseded, now)).toEqual({
+      kind: 'none',
+      reason: 'order_mismatch',
+    });
+    expect(mapWaffoSubscriptionEvent('chargeback.filed', { orderId: 'ORD_old' }, superseded, now)).toEqual({
+      kind: 'none',
+      reason: 'order_mismatch',
+    });
+    expect(mapWaffoSubscriptionEvent('refund.succeeded', { orderId: 'ORD_old' }, null, now)).toEqual({
+      kind: 'none',
+      reason: 'order_mismatch',
+    });
+  });
+
+  it('leaves state unchanged on failed refunds and chargeback updates', () => {
+    expect(mapWaffoSubscriptionEvent('refund.failed', { orderId: 'ORD_old' }, existing, now)).toEqual({
+      kind: 'none',
+      reason: 'state_unchanged',
+    });
+    expect(mapWaffoSubscriptionEvent('chargeback.updated', { orderId: 'ORD_old' }, existing, now)).toEqual({
+      kind: 'none',
+      reason: 'state_unchanged',
+    });
+  });
 });

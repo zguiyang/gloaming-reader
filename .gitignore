@@ -15,6 +15,11 @@ next-env.d.ts
 !.env.example
 !.env.test.example
 !.env.worker.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
 
 # Local Docker Compose (copy from docker-compose.yaml.example)
 docker-compose.yaml

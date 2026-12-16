@@ -5,7 +5,7 @@ import {
   llmAppSettingSchema,
   type LlmAppSettingView,
   llmModelSchema,
-  llmProviderSchema,
+  llmPublicProviderSchema,
   type PutLlmAppSettingBody,
 } from '@/shared/llm';
 import { type PutUserTtsVoicesBody, type UserTtsVoicesView, userTtsVoicesSchema } from '@/shared/tts';
@@ -14,7 +14,7 @@ import { apiRequest, formatApiError } from '@/lib/api-request';
 
 const settingListSchema = z.array(llmAppSettingSchema);
 const availableModelsSchema = z.object({
-  providers: z.array(llmProviderSchema),
+  providers: z.array(llmPublicProviderSchema),
   models: z.array(llmModelSchema),
 });
 

@@ -57,6 +57,9 @@ export const GET = withApiError(async (request: Request, context: Ctx) => {
   headers.set('Accept-Ranges', 'bytes');
   headers.set('Cache-Control', isPublicAsset(asset) ? 'public, max-age=31536000, immutable' : 'private, no-store');
   headers.set('X-Content-Type-Options', 'nosniff');
+  // User-uploaded SVGs are served inline from this origin; the sandbox CSP
+  // disables script execution when an asset URL is opened as a document.
+  headers.set('Content-Security-Policy', 'sandbox');
   if (object.etag) {
     headers.set('ETag', object.etag);
   }

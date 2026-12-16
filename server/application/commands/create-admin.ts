@@ -42,6 +42,16 @@ function readAdminCredentials(): AdminCredentials {
     );
   }
 
+  // The admin account is a high-value target: hold it to a stricter bar than
+  // regular sign-ups and refuse the public placeholder from .env.example.
+  const ADMIN_MIN_PASSWORD_LENGTH = 16;
+  if (password.length < ADMIN_MIN_PASSWORD_LENGTH) {
+    throw new Error(`ADMIN_PASSWORD must be at least ${ADMIN_MIN_PASSWORD_LENGTH} characters for the admin account.`);
+  }
+  if (/^change-me/i.test(password.trim())) {
+    throw new Error('ADMIN_PASSWORD must not use the placeholder value from .env.example. Generate a random secret.');
+  }
+
   if (
     username.length < AUTH_USERNAME_POLICY.minLength ||
     username.length > AUTH_USERNAME_POLICY.maxLength ||

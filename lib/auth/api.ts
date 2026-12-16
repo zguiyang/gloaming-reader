@@ -95,24 +95,10 @@ export async function loginWithSocial(provider: SocialProvider): Promise<AuthRes
 }
 
 export async function logout(): Promise<AuthResult<{ ok: boolean }>> {
-  // Prefer Next route so HttpOnly BA cookie is cleared on the web origin.
-  try {
-    const response = await fetch('/api/auth/logout', {
-      method: 'DELETE',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) {
-      const { error } = await baClient.signOut();
-      if (error) {
-        return { data: null, error: toAuthError(error) };
-      }
-    }
-  } catch {
-    const { error } = await baClient.signOut();
-    if (error) {
-      return { data: null, error: toAuthError(error) };
-    }
+  // Better Auth sign-out clears the HttpOnly session cookie on this origin.
+  const { error } = await baClient.signOut();
+  if (error) {
+    return { data: null, error: toAuthError(error) };
   }
   return { data: { ok: true }, error: null };
 }
@@ -215,6 +201,8 @@ export async function changePassword(input: {
   const { error } = await baClient.changePassword({
     currentPassword: input.currentPassword,
     newPassword: input.newPassword,
+    // A password change must invalidate sessions on other devices.
+    revokeOtherSessions: true,
   });
   if (error) {
     return { data: null, error: toAuthError(error) };

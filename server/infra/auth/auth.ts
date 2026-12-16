@@ -108,9 +108,12 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       '/sign-in/email': { window: 10 * 60, max: 10 },
+      // Username sign-in must match the email rule; the built-in default
+      // (3 per 10s) still allows ~1000 guesses/hour/IP against known usernames.
+      '/sign-in/username': { window: 10 * 60, max: 10 },
       '/sign-up/email': { window: 60 * 60, max: 10 },
       '/send-verification-email': { window: 10 * 60, max: 5 },
-      '/forget-password': { window: 10 * 60, max: 5 },
+      '/request-password-reset': { window: 10 * 60, max: 5 },
       '/reset-password': { window: 10 * 60, max: 10 },
       '/change-password': { window: 10 * 60, max: 10 },
       '/change-email': { window: 10 * 60, max: 5 },

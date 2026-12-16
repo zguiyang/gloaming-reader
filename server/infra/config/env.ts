@@ -80,6 +80,16 @@ const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
         });
       }
     }
+
+    // WAFFO_ENVIRONMENT defaults to 'test'; a production deploy that forgets
+    // to set it would accept test-mode payments and grant real entitlements.
+    if (config.NODE_ENV === 'production' && config.WAFFO_ENVIRONMENT !== 'prod') {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['WAFFO_ENVIRONMENT'],
+        message: "must be explicitly 'prod' when billing is enabled in production",
+      });
+    }
   }
 
   const hasClientId = Boolean(config.GITHUB_CLIENT_ID);

@@ -14,7 +14,7 @@ vi.mock('@/server/infra/llm', () => ({
   },
 }));
 
-import { toModelView, toProviderView } from './mappers';
+import { toModelView, toProviderView, toPublicProviderView } from './mappers';
 
 type ProviderRow = Parameters<typeof toProviderView>[0];
 type ModelRow = Parameters<typeof toModelView>[0];
@@ -62,6 +62,20 @@ describe('LLM config mappers', () => {
     const view = toProviderView(providerRow({ apiKeyCiphertext: 'broken' }));
     expect(view.apiKeyMasked).toBe('****');
     expect(view.apiKeySet).toBe(true);
+  });
+
+  it('exposes only id, apiFamily, and name in the user-facing provider view', () => {
+    expect(toPublicProviderView(providerRow({}))).toEqual({
+      id: 'provider-1',
+      apiFamily: 'openai',
+      name: 'Example',
+    });
+    // No credential material is touched, even when decryption would fail.
+    expect(toPublicProviderView(providerRow({ apiKeyCiphertext: 'broken' }))).toEqual({
+      id: 'provider-1',
+      apiFamily: 'openai',
+      name: 'Example',
+    });
   });
 
   it('shapes a model row and serializes timestamps', () => {

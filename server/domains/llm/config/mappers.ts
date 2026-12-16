@@ -1,4 +1,4 @@
-import type { LlmModel, LlmProvider } from '@/shared/llm';
+import type { LlmModel, LlmProvider, LlmPublicProvider } from '@/shared/llm';
 
 import { llmModel as llmModelTable, llmProvider as llmProviderTable } from '@/server/db';
 import { parseApiFamily } from '@/server/domains/llm/config/api-family';
@@ -31,6 +31,15 @@ export function toProviderView(row: ProviderRow): LlmProvider {
     apiKeyMasked,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** User-facing provider summary: no credentials, internal URLs, or balance wiring. */
+export function toPublicProviderView(row: ProviderRow): LlmPublicProvider {
+  return {
+    id: row.id,
+    apiFamily: parseApiFamily(row.apiFamily),
+    name: row.name,
   };
 }
 

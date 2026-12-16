@@ -1,8 +1,11 @@
+import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
 
 import { isAdminRole } from '@/shared/auth';
 
+import { user as userTable } from '@/server/db';
 import { auth, type AuthSession, type AuthSessionUser } from '@/server/infra/auth/auth';
+import { db } from '@/server/infra/db';
 import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
@@ -43,14 +46,26 @@ export async function requireIdentity(request?: Request): Promise<{
   return identity;
 }
 
-/** Admin gate; also narrows `identity` the same way {@link assertAuthenticated} does. */
-export function assertAdmin(identity: RequestIdentity): asserts identity is {
+/**
+ * Admin gate: resolve the session and require the current database role.
+ *
+ * The role is read fresh from the database because Better Auth mirrors the
+ * user row into Redis for the session lifetime; trusting the cached snapshot
+ * would keep a demoted or banned admin authorized for up to 7 days.
+ */
+export async function requireAdmin(request?: Request): Promise<{
   user: AuthSessionUser;
   session: AuthSession;
-} {
+}> {
+  const identity = await getRequestIdentity(request);
   assertAuthenticated(identity);
-  const role = (identity.user as AuthSessionUser & { role?: string }).role;
-  if (!isAdminRole(role)) {
+  const [row] = await db
+    .select({ role: userTable.role })
+    .from(userTable)
+    .where(eq(userTable.id, identity.user.id))
+    .limit(1);
+  if (!row || !isAdminRole(row.role)) {
     throw new AppError(HTTP_STATUS.FORBIDDEN, ERROR_CODES.FORBIDDEN);
   }
+  return identity;
 }
