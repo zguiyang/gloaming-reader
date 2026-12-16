@@ -56,11 +56,36 @@ function localDevTrustedOrigins(frontendUrl: string): string[] {
   return [...origins];
 }
 
+/**
+ * Align Better Auth's rate-limit IP resolution with the app limiter
+ * (getClientIpFromRequest): only read forwarded headers when a trusted proxy
+ * overwrites them. Without trust, read no header at all so production falls
+ * back to the shared bucket instead of letting clients rotate a spoofable
+ * single-valued X-Forwarded-For. With trust, prefer Cloudflare's overwritten
+ * CF-Connecting-IP, then XFF (rightmost untrusted hop when TRUSTED_PROXY_CIDRS
+ * is set), then X-Real-IP.
+ */
+function authIpAddressConfig(): { ipAddressHeaders: string[]; trustedProxies?: string[] } {
+  if (!env.TRUST_PROXY_HEADERS) {
+    return { ipAddressHeaders: [] };
+  }
+  const trustedProxies = env.TRUSTED_PROXY_CIDRS?.split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return {
+    ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for', 'x-real-ip'],
+    ...(trustedProxies?.length ? { trustedProxies } : {}),
+  };
+}
+
 export const auth = betterAuth({
   // Public origin browsers use (same-origin Next Route Handlers).
   baseURL: env.FRONTEND_URL,
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: localDevTrustedOrigins(env.FRONTEND_URL),
+  advanced: {
+    ipAddress: authIpAddressConfig(),
+  },
   database: drizzleAdapter(authDatabase, {
     provider: 'pg',
     transaction: true,
@@ -108,9 +133,12 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       '/sign-in/email': { window: 10 * 60, max: 10 },
+      // Username sign-in must match the email rule; the built-in default
+      // (3 per 10s) still allows ~1000 guesses/hour/IP against known usernames.
+      '/sign-in/username': { window: 10 * 60, max: 10 },
       '/sign-up/email': { window: 60 * 60, max: 10 },
       '/send-verification-email': { window: 10 * 60, max: 5 },
-      '/forget-password': { window: 10 * 60, max: 5 },
+      '/request-password-reset': { window: 10 * 60, max: 5 },
       '/reset-password': { window: 10 * 60, max: 10 },
       '/change-password': { window: 10 * 60, max: 10 },
       '/change-email': { window: 10 * 60, max: 5 },

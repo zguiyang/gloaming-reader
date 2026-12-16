@@ -9,18 +9,18 @@ import {
   AI_SETTING_KEY_VALUES,
   type LlmAppSettingView,
   type LlmModel,
-  type LlmProvider,
+  type LlmPublicProvider,
   type PutLlmAppSettingBody,
   isLlmApiFamily,
 } from '@/shared/llm';
 
-import { toModelView, toProviderView } from '@/server/domains/llm/config/mappers';
+import { toModelView, toPublicProviderView } from '@/server/domains/llm/config/mappers';
 import { putSettingRecord } from '@/server/domains/llm/config/mutations';
 import { isModelRuntimeReady } from '@/server/domains/llm/runtime/readiness';
 import { db } from '@/server/infra/db';
 
 export type AvailableInstanceModels = {
-  providers: LlmProvider[];
+  providers: LlmPublicProvider[];
   models: LlmModel[];
 };
 
@@ -34,7 +34,7 @@ export async function listAvailableInstanceModels(): Promise<AvailableInstanceMo
 
   const providers = providerRows
     .filter((row) => isLlmApiFamily(row.apiFamily) && isModelRuntimeReady(row.apiFamily))
-    .map(toProviderView);
+    .map(toPublicProviderView);
 
   if (providers.length === 0) {
     return { providers: [], models: [] };

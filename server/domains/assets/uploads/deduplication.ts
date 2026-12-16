@@ -20,9 +20,13 @@ import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
 
-export type AcquireUploadedObjectInput =
-  | { kind: 'file'; fileName: string; body: Buffer; contentType: string; spec: UploadSpec }
-  | { kind: 'hash'; fileName: string; contentHash: string; spec: UploadSpec };
+export type AcquireUploadedObjectInput = {
+  kind: 'file';
+  fileName: string;
+  body: Buffer;
+  contentType: string;
+  spec: UploadSpec;
+};
 
 export type AcquireUploadedObjectResult = {
   meta: UploadedFileMeta;
@@ -35,19 +39,17 @@ const UPLOAD_DEDUPE_LOCK_TTL_SECONDS = 5 * 60;
 const UPLOAD_DEDUPE_LOCK_MAX_WAIT_MS = 30_000;
 
 /**
- * Dedupe-aware upload:
- * - `kind: 'file'` — validate + hash + dedupe. Existing object is reused (ref +1);
- *   otherwise the bytes are stored and registered.
- * - `kind: 'hash'` — reuse path without file bytes (instant upload). Returns null
- *   when the object is unknown so the caller can fall back to a file upload.
- * Returns `duplicated: true` when the object already existed.
+ * Dedupe-aware upload: validate + hash + dedupe. An existing object is reused
+ * (ref +1); otherwise the bytes are stored and registered. Returns
+ * `duplicated: true` when the object already existed.
+ *
+ * A byte-less "instant upload" path (reuse by client-supplied hash alone) was
+ * removed: it would claim cross-tenant objects without any ownership check.
  */
-export async function acquireUploadedObject(
-  input: AcquireUploadedObjectInput,
-): Promise<AcquireUploadedObjectResult | null> {
+export async function acquireUploadedObject(input: AcquireUploadedObjectInput): Promise<AcquireUploadedObjectResult> {
   const { fileName, spec } = input;
 
-  const contentHash = input.kind === 'file' ? hashFileContent(input.body) : input.contentHash;
+  const contentHash = hashFileContent(input.body);
   if (!isValidContentHash(contentHash)) {
     throw new AppError(HTTP_STATUS.BAD_REQUEST, ERROR_CODES.UPLOAD.INVALID_HASH);
   }
@@ -71,10 +73,6 @@ export async function acquireUploadedObject(
     if (existing) {
       await incrementUploadedObjectRef(contentHash);
       return { meta: existing, duplicated: true };
-    }
-
-    if (input.kind === 'hash') {
-      return null;
     }
 
     const { mimeType } = validateUploadInput({ fileName, body: input.body, contentType: input.contentType, spec });

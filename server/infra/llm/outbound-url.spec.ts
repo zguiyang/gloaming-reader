@@ -1,8 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { AppError } from '@/server/shared/errors/app-error';
-import { assertSafeOutboundUrl, assertSafeProxyUrl, resolveProviderBalanceUrl } from '@/server/infra/llm/outbound-url';
+import {
+  assertSafeOutboundUrl,
+  assertSafeProxyUrl,
+  isBlockedIp,
+  resolveProviderBalanceUrl,
+} from '@/server/infra/llm/outbound-url';
 import { createSafeOutboundFetch } from '@/server/infra/llm/safe-fetch';
+
+// The DNS-rebinding test resolves every hostname to loopback; no real network
+// traffic happens because the connection is refused at the lookup hook.
+vi.mock('node:dns', () => ({
+  lookup: vi.fn((_hostname: string, _options: unknown, cb: (err: unknown, address: string, family: number) => void) => {
+    cb(null, '127.0.0.1', 4);
+  }),
+}));
 
 function rejectionCode(url: string): string | null {
   try {
@@ -56,6 +69,39 @@ describe('assertSafeOutboundUrl', () => {
     expect(rejectionCode('https://api.openai.com/v1')).toBeNull();
     expect(rejectionCode('http://203.0.113.10/v1')).toBeNull();
     expect(rejectionCode('https://[2606:4700:4700::1111]/')).toBeNull();
+  });
+
+  it('rejects carrier-grade NAT targets', () => {
+    expect(rejectionCode('http://100.64.0.1/')).toBe('api.errors.outboundUrl.privateNetwork');
+    expect(rejectionCode('http://100.127.255.254/')).toBe('api.errors.outboundUrl.privateNetwork');
+    expect(rejectionCode('http://100.128.0.1/')).toBeNull();
+  });
+});
+
+describe('isBlockedIp', () => {
+  it('blocks private, loopback, link-local, CGNAT, and internal IPv6', () => {
+    for (const ip of [
+      '127.0.0.1',
+      '10.0.0.5',
+      '172.16.0.1',
+      '192.168.0.1',
+      '169.254.169.254',
+      '0.0.0.0',
+      '100.64.0.1',
+      '::1',
+      'fd00::1',
+      'fe80::1',
+      '::ffff:127.0.0.1',
+      '',
+    ]) {
+      expect(isBlockedIp(ip), `${ip} should be blocked`).toBe(true);
+    }
+  });
+
+  it('allows public unicast addresses', () => {
+    for (const ip of ['8.8.8.8', '203.0.113.10', '100.128.0.1', '2606:4700:4700::1111']) {
+      expect(isBlockedIp(ip), `${ip} should be allowed`).toBe(false);
+    }
   });
 });
 
@@ -116,5 +162,12 @@ describe('createSafeOutboundFetch', () => {
 
     await expect(fetchImpl('http://127.0.0.1:8080/x')).rejects.toBeInstanceOf(AppError);
     expect(inner).not.toHaveBeenCalled();
+  });
+
+  it('refuses a public hostname that resolves to a private address (DNS rebinding)', async () => {
+    // The mocked DNS lookup returns 127.0.0.1 for every hostname; the direct
+    // outbound agent must refuse the connection at the lookup hook.
+    const fetchImpl = createSafeOutboundFetch();
+    await expect(fetchImpl('https://rebind.example.com/v1')).rejects.toThrow();
   });
 });

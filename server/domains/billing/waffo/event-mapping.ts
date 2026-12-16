@@ -19,10 +19,15 @@ export type WaffoSubscriptionEventData = {
   billingPeriod?: string;
   currentPeriodStart?: string;
   currentPeriodEnd?: string;
+  /** Display-string amount actually refunded; only on refund.* events. */
+  refundedAmount?: string;
+  /** Server-injected buyer identity from the checkout session; absent on store-direct purchases. */
+  merchantProvidedBuyerIdentity?: string;
 };
 
 export type ExistingWaffoSubscription = {
   plan: BillingPlanId;
+  status: SubscriptionStatus;
   providerSubscriptionId: string | null;
   currentPeriodStart: Date | null;
   currentPeriodEnd: Date | null;
@@ -112,6 +117,25 @@ function orderMatches(data: WaffoSubscriptionEventData, existing: ExistingWaffoS
 }
 
 /**
+ * An activation-style upsert would replace a different, still-active paid
+ * subscription. That is only legitimate when the order originated from a
+ * server-created checkout for this exact user (the injected buyer identity
+ * matches). Store-direct purchases resolve users by email fallback and must
+ * not be able to overwrite someone else's paid plan — for example buying a
+ * cheap plan with a victim's email and then refunding it.
+ */
+export function isUnverifiedOverwrite(
+  data: WaffoSubscriptionEventData,
+  existing: ExistingWaffoSubscription | null,
+  resolvedUserId: string,
+): boolean {
+  if (!existing || existing.plan === 'free') return false;
+  if (existing.status !== 'active' && existing.status !== 'trialing') return false;
+  if (data.orderId && data.orderId === existing.providerSubscriptionId) return false;
+  return data.merchantProvidedBuyerIdentity !== resolvedUserId;
+}
+
+/**
  * Translate one verified Waffo event into a local subscription mutation.
  * Terminal events from a superseded order (for example the old side of a plan
  * change) must not overwrite the new subscription.
@@ -187,6 +211,23 @@ export function mapWaffoSubscriptionEvent(
         kind: 'update',
         status: 'past_due',
         currentPeriodEnd: parseWaffoDate(data.currentPeriodEnd) ?? existing!.currentPeriodEnd ?? undefined,
+      };
+    }
+
+    // A refund or chargeback against the current order revokes the paid plan
+    // immediately (the public refund policy ends the plan when the refund is
+    // issued). Prorated credits from a plan change target the superseded order
+    // and fail `orderMatches`, so they cannot revoke the new subscription.
+    case WebhookEventType.RefundSucceeded:
+    case WebhookEventType.ChargebackFiled: {
+      if (!orderMatches(data, existing)) {
+        return { kind: 'none', reason: 'order_mismatch' };
+      }
+      return {
+        kind: 'update',
+        status: 'expired',
+        currentPeriodEnd: now,
+        cancelAtPeriodEnd: false,
       };
     }
 

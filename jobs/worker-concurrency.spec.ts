@@ -36,6 +36,12 @@ vi.mock('@/server/infra/logging/logger', () => ({
 vi.mock('@/server/application/commands/recover-stalled-content-parses', () => ({
   recoverStalledContentParses: vi.fn(),
 }));
+vi.mock('@/server/infra/cache', () => ({
+  getRedis: () => ({ set: vi.fn(async () => null), del: vi.fn(async () => 1) }),
+}));
+vi.mock('@/server/domains/billing/waffo/reconcile', () => ({
+  reconcileWaffoSubscriptions: vi.fn(async () => ({ scanned: 0, granted: 0, updated: 0, expired: 0, skipped: 0 })),
+}));
 
 vi.mock('ioredis', () => ({
   Redis: class {

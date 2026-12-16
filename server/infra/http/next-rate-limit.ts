@@ -37,6 +37,18 @@ export const RATE_LIMIT_POLICIES = {
   epubUpload: {
     user: { points: 10, duration: 10 * 60, blockDuration: 10 * 60 },
   },
+  /** Hosted checkout session creation — each call hits the payment provider. */
+  billingCheckout: {
+    user: { points: 5, duration: 10 * 60, blockDuration: 10 * 60 },
+  },
+  /** Billing portal link creation (bearer credential, provider API call). */
+  billingPortal: {
+    user: { points: 10, duration: 10 * 60, blockDuration: 10 * 60 },
+  },
+  /** Self-service subscription cancellation. */
+  billingCancel: {
+    user: { points: 5, duration: 10 * 60, blockDuration: 10 * 60 },
+  },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export const AI_RATE_LIMIT_POLICIES = {

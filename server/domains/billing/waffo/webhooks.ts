@@ -8,7 +8,7 @@ import { db, type DbTransaction } from '@/server/infra/db';
 import { createLogger } from '@/server/infra/logging/logger';
 import { invalidateEntitlements } from '@/server/domains/billing/entitlements';
 import { currentWaffoMode, getWaffoClient, requireWaffoStoreId } from './client.ts';
-import { mapWaffoSubscriptionEvent, type ExistingWaffoSubscription } from './event-mapping.ts';
+import { isUnverifiedOverwrite, mapWaffoSubscriptionEvent, type ExistingWaffoSubscription } from './event-mapping.ts';
 
 const webhookLogger = createLogger('WaffoWebhook');
 
@@ -41,6 +41,7 @@ async function resolveUserId(tx: DbTransaction, data: WebhookEventData): Promise
 function toExistingSubscription(row: typeof subscriptionTable.$inferSelect): ExistingWaffoSubscription {
   return {
     plan: row.plan as ExistingWaffoSubscription['plan'],
+    status: row.status as ExistingWaffoSubscription['status'],
     providerSubscriptionId: row.providerSubscriptionId,
     currentPeriodStart: row.currentPeriodStart,
     currentPeriodEnd: row.currentPeriodEnd,
@@ -83,6 +84,11 @@ async function applyVerifiedEvent(event: WebhookEvent<WebhookEventData>): Promis
     const rows = await tx.select().from(subscriptionTable).where(eq(subscriptionTable.userId, userId)).limit(1);
     const existing = rows[0] ? toExistingSubscription(rows[0]) : null;
     const mutation = mapWaffoSubscriptionEvent(event.eventType, event.data, existing, now);
+
+    if (mutation.kind === 'upsert' && isUnverifiedOverwrite(event.data, existing, userId)) {
+      await tx.update(billingEventTable).set({ processedAt: now }).where(eq(billingEventTable.id, eventRow.id));
+      return { outcome: 'ignored' as const, userId, reason: 'order_unverified' };
+    }
 
     if (mutation.kind === 'upsert') {
       const updateValues = {

@@ -7,6 +7,28 @@ import type { NextConfig } from 'next';
  */
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // Restrictive directives that do not interfere with Next inline scripts/styles.
+          // A full nonce-based script-src CSP requires proxy.ts + dynamic rendering (follow-up).
+          { key: 'Content-Security-Policy', value: "object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
+        ],
+      },
+      {
+        source: '/admin/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+    ];
+  },
   /**
    * Cheerio → encoding-sniffer expects iconv-lite at bundle time.
    * Azure Speech SDK is Node/WebSocket native — keep it external for App Routes.

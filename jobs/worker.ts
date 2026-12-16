@@ -6,12 +6,42 @@ import { type ContentParseJobData, JOB_CONTENT_PARSE, processContentParse } from
 import type { PingJobData } from '@/jobs/ping';
 import { JOB_PING, processPing } from '@/jobs/ping';
 import { recoverStalledContentParses } from '@/server/application/commands/recover-stalled-content-parses';
+import { reconcileWaffoSubscriptions } from '@/server/domains/billing/waffo/reconcile';
+import { getRedis } from '@/server/infra/cache';
 import { commonEnv } from '@/server/infra/config/env-common';
 import { workerLogger } from '@/server/infra/logging/logger';
 import { reportRuntimeBoot } from '@/server/infra/logging/runtime-boot';
 import { CLEANUP_QUEUE_NAME, closeQueue, getQueueConnection, QUEUE_NAME } from '@/server/infra/queue';
 
 export const CLEANUP_WORKER_CONCURRENCY = 1;
+
+const BILLING_RECONCILE_GATE_KEY = 'gloaming:billing:reconcile-daily';
+const BILLING_RECONCILE_INTERVAL_SECONDS = 86_400;
+
+/** At most one billing reconciliation pass per day across worker restarts. */
+async function maybeReconcileBilling(): Promise<void> {
+  if (!commonEnv.BILLING_ENABLED) return;
+  const acquired = await getRedis().set(
+    BILLING_RECONCILE_GATE_KEY,
+    '1',
+    'EX',
+    BILLING_RECONCILE_INTERVAL_SECONDS,
+    'NX',
+  );
+  if (acquired !== 'OK') return;
+  try {
+    const summary = await reconcileWaffoSubscriptions();
+    workerLogger.info({ summary }, 'Daily billing reconciliation finished');
+  } catch (error) {
+    // Release the gate so the next dispatcher pass retries instead of waiting 24h.
+    try {
+      await getRedis().del(BILLING_RECONCILE_GATE_KEY);
+    } catch {
+      // The gate TTL bounds the retry delay even if cleanup fails.
+    }
+    throw error;
+  }
+}
 
 export async function processJob(job: Pick<Job, 'name' | 'data'>): Promise<unknown> {
   switch (job.name) {
@@ -75,6 +105,11 @@ async function main(): Promise<void> {
       await recoverStalledContentParses();
     } catch (error) {
       workerLogger.warn({ err: error }, 'Stalled workflow recovery pass failed');
+    }
+    try {
+      await maybeReconcileBilling();
+    } catch (error) {
+      workerLogger.warn({ err: error }, 'Billing reconciliation pass failed');
     } finally {
       dispatcherRunning = false;
     }

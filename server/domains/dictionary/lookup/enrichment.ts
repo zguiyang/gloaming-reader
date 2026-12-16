@@ -9,10 +9,13 @@ import type {
 } from '@/shared/dictionary';
 
 import { invokeAi } from '@/server/domains/ai';
+import { enforceAiDailyQuota } from '@/server/domains/billing/quota';
 import { toGenericDictionaryEntry } from '@/server/domains/dictionary/lookup/generic-entry';
+import { resolveAiSpendScope } from '@/server/domains/provider-scope';
 import type { WorkReadActor } from '@/server/domains/works/access';
 import { resolveReadableWorkIdForPart, resolveReadableWorkTitle } from '@/server/domains/works/access';
 import { createLogger } from '@/server/infra/logging/logger';
+import { AppError } from '@/server/shared/errors/app-error';
 
 const logger = createLogger('DictionaryService');
 
@@ -132,11 +135,19 @@ function formatValidationError(error: unknown): string {
  * provider JSON-Schema structured outputs (unreliable through ofox-style gateways).
  */
 async function invokeDictionaryJson<TSchema extends z.ZodTypeAny>(options: {
+  actor: WorkReadActor;
   source: string;
   schema: TSchema;
   schemaHint: string;
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
 }): Promise<z.infer<TSchema>> {
+  // Dictionary enrichment spends the same daily AI budget as assist when it
+  // runs on the instance provider; BYOK callers spend their own key instead.
+  // One charge per enrichment call covers its internal JSON correction retry.
+  if ((await resolveAiSpendScope(options.actor.userId, 'assist')) === 'instance') {
+    await enforceAiDailyQuota(options.actor.userId);
+  }
+
   const baseMessages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
     ...options.messages,
     {
@@ -164,6 +175,7 @@ async function invokeDictionaryJson<TSchema extends z.ZodTypeAny>(options: {
     const textResult = await invokeAi({
       purpose: 'assist',
       source: attempt === 0 ? options.source : `${options.source}.retry`,
+      userId: options.actor.userId,
       messages,
       timeoutMs: ENRICHMENT_TIMEOUT_MS,
       maxRetries: 0,
@@ -187,7 +199,10 @@ async function invokeDictionaryJson<TSchema extends z.ZodTypeAny>(options: {
 }
 
 /** Generic meaning enrichment only — safe to persist. Skips AI when Chinese glosses already exist. */
-export async function enrichGenericMeaningsWithAi(entry: DictionaryEntry): Promise<DictionaryEntry> {
+export async function enrichGenericMeaningsWithAi(
+  entry: DictionaryEntry,
+  actor: WorkReadActor,
+): Promise<DictionaryEntry> {
   if (entryHasChineseGloss(entry)) {
     return toGenericDictionaryEntry(entry);
   }
@@ -211,6 +226,7 @@ export async function enrichGenericMeaningsWithAi(entry: DictionaryEntry): Promi
     ];
 
     const parsed = await invokeDictionaryJson({
+      actor,
       source: 'dictionary:enrichment',
       schema: aiMeaningsOutputSchema,
       schemaHint: MEANINGS_SCHEMA_HINT,
@@ -223,6 +239,8 @@ export async function enrichGenericMeaningsWithAi(entry: DictionaryEntry): Promi
       meanings: applyAiMeaningTranslations(entry, aiMeanings),
     };
   } catch (error) {
+    // Quota and configuration rejections must reach the caller, not degrade silently.
+    if (error instanceof AppError) throw error;
     logger.warn({ err: error, word: entry.word }, 'AI dictionary enrichment failed; proceeding with base entry');
     return toGenericDictionaryEntry(entry);
   }
@@ -234,13 +252,14 @@ export async function enrichGenericMeaningsWithAi(entry: DictionaryEntry): Promi
  */
 export async function enrichFreshEntryWithAi(
   entry: DictionaryEntry,
+  actor: WorkReadActor,
   context?: LookupContext,
 ): Promise<{ generic: DictionaryEntry; response: DictionaryEntry }> {
   const hasContext = Boolean(context?.sentence?.trim());
-  const generic = await enrichGenericMeaningsWithAi(entry);
+  const generic = await enrichGenericMeaningsWithAi(entry, actor);
 
   if (hasContext && context) {
-    const response = await attachRequestScopedContext(generic, context);
+    const response = await attachRequestScopedContext(generic, context, actor);
     return {
       generic: toGenericDictionaryEntry(generic),
       response,
@@ -252,7 +271,11 @@ export async function enrichFreshEntryWithAi(
 }
 
 /** Request-scoped context only — must never be written to shared Redis/DB. */
-async function attachRequestScopedContext(entry: DictionaryEntry, context: LookupContext): Promise<DictionaryEntry> {
+async function attachRequestScopedContext(
+  entry: DictionaryEntry,
+  context: LookupContext,
+  actor: WorkReadActor,
+): Promise<DictionaryEntry> {
   const generic = toGenericDictionaryEntry(entry);
   const sentence = context.sentence?.trim();
   if (!sentence) {
@@ -286,6 +309,7 @@ async function attachRequestScopedContext(entry: DictionaryEntry, context: Looku
     ];
 
     const parsed = await invokeDictionaryJson({
+      actor,
       source: 'dictionary:context',
       schema: aiContextOnlyOutputSchema,
       schemaHint: CONTEXT_SCHEMA_HINT,
@@ -300,6 +324,8 @@ async function attachRequestScopedContext(entry: DictionaryEntry, context: Looku
       }),
     );
   } catch (error) {
+    // Quota and configuration rejections must reach the caller, not degrade silently.
+    if (error instanceof AppError) throw error;
     logger.warn({ err: error, word: entry.word }, 'AI dictionary context enrichment failed; returning sentence only');
     return withRequestContextExample(generic, buildRequestContextExample(context));
   }
@@ -336,7 +362,7 @@ export async function attachContextForResponse(
   };
 
   if (config.enableAiEnrichment) {
-    return attachRequestScopedContext(entry, context);
+    return attachRequestScopedContext(entry, context, actor);
   }
 
   return withRequestContextExample(entry, buildRequestContextExample(context));

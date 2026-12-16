@@ -45,6 +45,18 @@ export const llmProviderSchema = z.object({
 
 export type LlmProvider = z.infer<typeof llmProviderSchema>;
 
+/**
+ * User-facing provider summary for purpose binding. Never carries credentials
+ * (even masked), internal URLs, or balance wiring — those are admin-only.
+ */
+export const llmPublicProviderSchema = z.object({
+  id: z.string(),
+  apiFamily: llmApiFamilySchema,
+  name: z.string(),
+});
+
+export type LlmPublicProvider = z.infer<typeof llmPublicProviderSchema>;
+
 export const createLlmProviderBodySchema = z
   .object({
     apiFamily: llmApiFamilySchema,

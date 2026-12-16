@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  isUnverifiedOverwrite,
   mapWaffoSubscriptionEvent,
   parseWaffoDate,
   resolveWaffoPlanCycle,
@@ -11,6 +12,7 @@ const now = new Date('2026-12-10T12:00:00.000Z');
 
 const existing: ExistingWaffoSubscription = {
   plan: 'pro',
+  status: 'active',
   providerSubscriptionId: 'ORD_old',
   currentPeriodStart: new Date('2026-11-10T00:00:00.000Z'),
   currentPeriodEnd: new Date('2026-12-10T00:00:00.000Z'),
@@ -149,5 +151,84 @@ describe('mapWaffoSubscriptionEvent', () => {
       kind: 'none',
       reason: 'state_unchanged',
     });
+  });
+
+  it('expires the subscription immediately on a matching refund', () => {
+    expect(
+      mapWaffoSubscriptionEvent('refund.succeeded', { orderId: 'ORD_old', refundedAmount: '59.00' }, existing, now),
+    ).toEqual({
+      kind: 'update',
+      status: 'expired',
+      currentPeriodEnd: now,
+      cancelAtPeriodEnd: false,
+    });
+  });
+
+  it('expires the subscription immediately on a matching chargeback', () => {
+    expect(mapWaffoSubscriptionEvent('chargeback.filed', { orderId: 'ORD_old' }, existing, now)).toEqual({
+      kind: 'update',
+      status: 'expired',
+      currentPeriodEnd: now,
+      cancelAtPeriodEnd: false,
+    });
+  });
+
+  it('ignores refund and chargeback events from a superseded order', () => {
+    const superseded = { ...existing, providerSubscriptionId: 'ORD_new' };
+    expect(mapWaffoSubscriptionEvent('refund.succeeded', { orderId: 'ORD_old' }, superseded, now)).toEqual({
+      kind: 'none',
+      reason: 'order_mismatch',
+    });
+    expect(mapWaffoSubscriptionEvent('chargeback.filed', { orderId: 'ORD_old' }, superseded, now)).toEqual({
+      kind: 'none',
+      reason: 'order_mismatch',
+    });
+    expect(mapWaffoSubscriptionEvent('refund.succeeded', { orderId: 'ORD_old' }, null, now)).toEqual({
+      kind: 'none',
+      reason: 'order_mismatch',
+    });
+  });
+
+  it('leaves state unchanged on failed refunds and chargeback updates', () => {
+    expect(mapWaffoSubscriptionEvent('refund.failed', { orderId: 'ORD_old' }, existing, now)).toEqual({
+      kind: 'none',
+      reason: 'state_unchanged',
+    });
+    expect(mapWaffoSubscriptionEvent('chargeback.updated', { orderId: 'ORD_old' }, existing, now)).toEqual({
+      kind: 'none',
+      reason: 'state_unchanged',
+    });
+  });
+});
+
+describe('isUnverifiedOverwrite', () => {
+  const activation = {
+    orderId: 'ORD_other',
+    productMetadata: { plan: 'pro', cycle: 'monthly' },
+  };
+
+  it('blocks an email-fallback activation that would replace an active paid plan', () => {
+    expect(isUnverifiedOverwrite(activation, existing, 'user-victim')).toBe(true);
+    expect(
+      isUnverifiedOverwrite({ ...activation, merchantProvidedBuyerIdentity: 'user-attacker' }, existing, 'user-victim'),
+    ).toBe(true);
+  });
+
+  it('allows a server-created checkout for the same user (plan change)', () => {
+    expect(
+      isUnverifiedOverwrite({ ...activation, merchantProvidedBuyerIdentity: 'user-victim' }, existing, 'user-victim'),
+    ).toBe(false);
+  });
+
+  it('allows renewals of the existing order', () => {
+    expect(isUnverifiedOverwrite({ ...activation, orderId: 'ORD_old' }, existing, 'user-victim')).toBe(false);
+  });
+
+  it('allows first-time grants and replaces of non-active subscriptions', () => {
+    expect(isUnverifiedOverwrite(activation, null, 'user-new')).toBe(false);
+    expect(isUnverifiedOverwrite(activation, { ...existing, plan: 'free' }, 'user-victim')).toBe(false);
+    expect(isUnverifiedOverwrite(activation, { ...existing, status: 'expired' }, 'user-victim')).toBe(false);
+    expect(isUnverifiedOverwrite(activation, { ...existing, status: 'canceled' }, 'user-victim')).toBe(false);
+    expect(isUnverifiedOverwrite(activation, { ...existing, status: 'past_due' }, 'user-victim')).toBe(false);
   });
 });

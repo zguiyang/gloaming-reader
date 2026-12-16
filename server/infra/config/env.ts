@@ -34,6 +34,17 @@ const apiEnvSchema = commonEnvSchema.extend({
     z.enum(['true', 'false']).transform((value) => value === 'true'),
   ),
 
+  /**
+   * Comma-separated trusted proxy IPs/CIDRs for Better Auth's X-Forwarded-For
+   * chain stripping (e.g. the Nginx hop). Only needed when the proxy appends
+   * to X-Forwarded-For instead of overwriting it; Cloudflare's single-valued
+   * CF-Connecting-IP works without it. Requires TRUST_PROXY_HEADERS=true.
+   */
+  TRUSTED_PROXY_CIDRS: z.preprocess(
+    (value) => (value === '' || value === undefined ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+
   /** Optional OAuth credentials; each provider must be configured as a pair. */
   GITHUB_CLIENT_ID: z.preprocess(
     (value) => (value === '' || value === undefined ? undefined : value),
@@ -79,6 +90,16 @@ const completeApiEnvSchema = apiEnvSchema.superRefine((config, context) => {
           message: 'is required when BILLING_ENABLED is true',
         });
       }
+    }
+
+    // WAFFO_ENVIRONMENT defaults to 'test'; a production deploy that forgets
+    // to set it would accept test-mode payments and grant real entitlements.
+    if (config.NODE_ENV === 'production' && config.WAFFO_ENVIRONMENT !== 'prod') {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['WAFFO_ENVIRONMENT'],
+        message: "must be explicitly 'prod' when billing is enabled in production",
+      });
     }
   }
 
