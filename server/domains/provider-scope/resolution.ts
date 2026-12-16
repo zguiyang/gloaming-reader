@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import {
   llmAppSetting as llmAppSettingTable,
@@ -135,10 +135,43 @@ export async function resolveInstanceAppSettingValue(key: AiSettingKey): Promise
 export type AiSpendScope = 'user' | 'instance' | 'none';
 
 /**
+ * Resolve the instance default model: earliest-created enabled instance provider
+ * that has an enabled default model, and whose configuration is usable.
+ */
+export async function resolveInstanceDefaultModelId(): Promise<string | null> {
+  const rows = await db
+    .select({
+      modelId: llmModelTable.id,
+    })
+    .from(llmModelTable)
+    .innerJoin(llmProviderTable, eq(llmModelTable.providerId, llmProviderTable.id))
+    .where(
+      and(
+        isNull(llmProviderTable.ownerUserId),
+        eq(llmProviderTable.isEnabled, true),
+        eq(llmModelTable.isEnabled, true),
+        eq(llmModelTable.isDefault, true),
+      ),
+    )
+    .orderBy(asc(llmProviderTable.createdAt), asc(llmModelTable.createdAt));
+
+  for (const row of rows) {
+    if (await isUsableLlmConfiguration(row.modelId, { kind: 'anonymous' })) {
+      return row.modelId;
+    }
+  }
+  return null;
+}
+
+/**
  * Who pays for a user-initiated AI call with this purpose: the user's own
  * usable binding (`user`, BYOK — no hosted quota charged), the instance
  * binding (`instance`, counts against the subscription quota), or nothing
  * usable (`none`, the request will fail with a configuration error anyway).
+ *
+ * When purpose bindings are unset, model resolution falls back to the
+ * provider-marked instance default — that spend is still on the instance and
+ * must be reported as `instance`, or quota gates silently skip it.
  */
 export async function resolveAiSpendScope(userId: string, purpose: AiPurposeName): Promise<AiSpendScope> {
   const key = AI_PURPOSE_TO_SETTING_KEY[purpose];
@@ -146,6 +179,9 @@ export async function resolveAiSpendScope(userId: string, purpose: AiPurposeName
     return 'user';
   }
   if (await resolveInstanceAppSettingValue(key)) {
+    return 'instance';
+  }
+  if (await resolveInstanceDefaultModelId()) {
     return 'instance';
   }
   return 'none';
