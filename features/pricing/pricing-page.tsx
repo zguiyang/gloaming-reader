@@ -18,6 +18,7 @@ import {
   type PlanQuotas,
 } from '@/shared/billing';
 
+import { SiteFooter } from '@/components/navigation/site-footer';
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion';
 import {
   AlertDialog,
@@ -32,8 +33,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useAuthDialog } from '@/features/auth';
-import { LandingPrimaryCta } from '@/features/landing/landing-auth';
-import { LandingFooter } from '@/features/landing/landing-close';
+import { PricingFreePlanCta } from '@/features/pricing/pricing-free-plan-cta';
 import {
   cancelSubscription,
   pricingQueryKey,
@@ -198,7 +198,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
     const action = getCardAction(plan, cycle, cardPlan, currentCycle);
 
     if (isFree && (!user || cardPlan === null)) {
-      return <LandingPrimaryCta className="w-full justify-center" />;
+      return <PricingFreePlanCta className="w-full justify-center" />;
     }
     if (action === 'current') {
       return (
@@ -462,7 +462,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
           </section>
         </section>
       </main>
-      <LandingFooter billingEnabled />
+      <SiteFooter billingEnabled />
 
       <AlertDialog open={isCancelOpen} onOpenChange={setIsCancelOpen}>
         <AlertDialogContent>
