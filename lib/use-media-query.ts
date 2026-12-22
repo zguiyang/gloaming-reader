@@ -10,7 +10,7 @@ export const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
  * The server snapshot is `true`, matching the three call sites this replaced, so
  * the SSR markup and the hydration pass agree; it settles after mount.
  *
- * `features/landing/landing-motion.tsx` deliberately keeps its own copy: it
+ * Some motion-heavy UI deliberately keeps its own copy: it
  * starts at `false` so motion is never triggered on the first paint, which is a
  * different contract rather than a duplicate.
  */

@@ -17,7 +17,7 @@ import { LibraryUploadDialog } from '@/features/library';
 import { useLocale } from '@/lib/locale-context';
 
 /**
- * Top site chrome for Landing + AppShell.
+ * Top site chrome for AppShell and standalone pages (e.g. pricing).
  * Desktop: primary links in-header. Mobile App: brand, upload, and account actions above the bottom tabs.
  */
 export function SiteNav({
