@@ -995,10 +995,10 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         onOpenChange={setHardWordsSheetOpen}
         entries={hardWordEntries}
         onSelectEntry={(entry) => {
-          const body = contentRef.current?.querySelector('.reading-body') ?? null;
-          scrollToHardWordItem(body, entry.anchor);
           setHardWordsSheetOpen(false);
-          readerChrome.notifyChromeInteraction();
+          const scrollRoot = contentRef.current;
+          const body = scrollRoot?.querySelector('.reading-body') ?? null;
+          scrollToHardWordItem(scrollRoot, body, entry.anchor);
         }}
       />
 
