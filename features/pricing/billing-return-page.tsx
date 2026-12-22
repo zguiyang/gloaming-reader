@@ -10,6 +10,7 @@ import { t, type Locale } from '@/i18n';
 import { AUTH_ROUTES } from '@/constants';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
+import { authClient } from '@/lib/auth';
 import { useLocale } from '@/lib/locale-context';
 
 const POLL_INTERVAL_MS = 2_000;
@@ -28,7 +29,9 @@ export function BillingReturnPage() {
   const searchParams = useSearchParams();
   const isChange = searchParams.get('change') === '1';
   const [timedOut, setTimedOut] = useState(false);
-  const subscriptionQuery = useBillingSubscriptionQuery(true);
+  const { data: sessionData } = authClient.useSession();
+  const userId = sessionData?.user?.id;
+  const subscriptionQuery = useBillingSubscriptionQuery(Boolean(userId), userId);
   const { refetch } = subscriptionQuery;
 
   const plan = subscriptionQuery.data?.plan ?? 'free';

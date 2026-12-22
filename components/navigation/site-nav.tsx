@@ -73,6 +73,7 @@ export function SiteNav({
               ) : null}
               <ThemeModeNavButton />
               <AccountMenu
+                userId={user.id}
                 username={username}
                 email={email}
                 initial={initial}

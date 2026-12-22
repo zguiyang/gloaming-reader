@@ -13,14 +13,17 @@ import {
 import { apiRequest } from '@/lib/api-request';
 
 export const pricingQueryKey = {
-  subscription: ['billing-subscription'] as const,
+  subscription: (userId: string) => ['billing-subscription', userId] as const,
+  /** Prefix for sign-out invalidation across accounts. */
+  subscriptionAll: ['billing-subscription'] as const,
 };
 
-export function useBillingSubscriptionQuery(enabled: boolean) {
+export function useBillingSubscriptionQuery(enabled: boolean, userId: string | null | undefined) {
+  const scopedEnabled = enabled && Boolean(userId);
   return useQuery({
-    queryKey: pricingQueryKey.subscription,
+    queryKey: pricingQueryKey.subscription(userId ?? ''),
     queryFn: ({ signal }) => getBillingSubscription({ signal }),
-    enabled,
+    enabled: scopedEnabled,
     retry: false,
     staleTime: 60_000,
   });

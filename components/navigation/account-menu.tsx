@@ -1,6 +1,7 @@
 'use client';
 
 import { CreditCard, Gauge, LogOutIcon, Settings, Settings2, UserCircleIcon } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -20,13 +21,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/user-avatar';
 import { ADMIN_ROUTES, AUTH_ADMIN_ROLE, AUTH_ROUTES } from '@/constants';
-import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
+import { pricingQueryKey, useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
+import { resolveSubscriptionPlanForBadge } from '@/features/pricing/subscription-plan-display';
 import { authClient, resolveAuthErrorMessage } from '@/lib/auth';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
 
 export function useNavAccount() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { locale } = useLocale();
   const navCopy = getNavCopy(locale);
   const { data, isPending } = authClient.useSession();
@@ -44,6 +47,7 @@ export function useNavAccount() {
       return;
     }
     toast.success(t(locale, 'auth.signOutSuccess'));
+    queryClient.removeQueries({ queryKey: pricingQueryKey.subscriptionAll });
     router.replace('/');
     router.refresh();
   }
@@ -61,6 +65,7 @@ export function useNavAccount() {
 }
 
 type AccountMenuProps = {
+  userId: string;
   username: string;
   email: string;
   initial: string;
@@ -80,6 +85,7 @@ const menuItemClass = cn(
 );
 
 export function AccountMenu({
+  userId,
   username,
   email,
   initial,
@@ -94,8 +100,8 @@ export function AccountMenu({
   const router = useRouter();
   const { locale, setLocale, localeOptions } = useLocale();
   const navCopy = getNavCopy(locale);
-  const subscriptionQuery = useBillingSubscriptionQuery(billingEnabled);
-  const subscriptionPlan = subscriptionQuery.data?.plan ?? null;
+  const subscriptionQuery = useBillingSubscriptionQuery(billingEnabled, userId);
+  const subscriptionPlan = resolveSubscriptionPlanForBadge(subscriptionQuery.data?.plan, isAdmin);
   const planBadge = subscriptionPlan ? t(locale, `pricing.plans.${subscriptionPlan}.name`) : null;
   const planBadgeTone = subscriptionPlan === 'free' ? 'muted' : 'primary';
   const accountAriaLabel = t(locale, 'nav.accountMenuAria', {
