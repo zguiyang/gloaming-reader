@@ -1293,7 +1293,7 @@
         "listen": "朗读"
       },
       "hardWords": {
-        "chip": "难词 · {count}",
+        "openList": "本节难词列表，共 {count} 个",
         "sheetTitle": "本节难词"
       },
       "toc": {

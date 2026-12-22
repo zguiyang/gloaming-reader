@@ -23,6 +23,7 @@ import {
 } from '@/features/reader/dictionary/reader-dictionary-api';
 import { dedupeHardWordsByLemma } from '@/features/reader/hard-words/reader-hard-words-list';
 import { scrollToHardWordItem } from '@/features/reader/hard-words/reader-hard-words-highlight';
+import { ReaderHardWordsDock } from '@/features/reader/hard-words/reader-hard-words-dock';
 import { ReaderHardWordsSheet } from '@/features/reader/hard-words/reader-hard-words-sheet';
 import { useReaderHardWords } from '@/features/reader/hard-words/use-reader-hard-words';
 import { ReaderDictionaryView } from '@/features/reader/dictionary/reader-dictionary-view';
@@ -982,6 +983,13 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         onSelectChapter={(partId) => void navigateToPart(partId, 'navigate')}
       />
 
+      <ReaderHardWordsDock
+        count={hardWordEntries.length}
+        tocOpen={isTocOpen}
+        aiDrawerOpen={isDrawerOpen}
+        onOpen={() => setHardWordsSheetOpen(true)}
+      />
+
       <ReaderHardWordsSheet
         open={hardWordsSheetOpen}
         onOpenChange={setHardWordsSheetOpen}
@@ -1037,8 +1045,6 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           translate.toggleBilingual();
           dismissChromeHint();
         }}
-        hardWordsCount={hardWordEntries.length}
-        onOpenHardWords={() => setHardWordsSheetOpen(true)}
       />
 
       <ReaderPart

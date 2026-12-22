@@ -1293,7 +1293,7 @@
         "listen": "Listen"
       },
       "hardWords": {
-        "chip": "Hard words · {count}",
+        "openList": "Hard words in view, {count} total",
         "sheetTitle": "Hard words in view"
       },
       "toc": {
