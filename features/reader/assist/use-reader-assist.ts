@@ -61,7 +61,6 @@ type AssistRequestInput = {
 };
 
 function actionIdForKind(kind: InlineAssistKind): AssistAskBody['actionId'] {
-  if (kind === 'translate') return 'meaning';
   if (kind === 'ask') return 'qa';
   return 'explain';
 }

@@ -1307,7 +1307,6 @@
       "selection": {
         "toolbarAria": "划词工具",
         "explain": "解释",
-        "translateSelection": "翻译选中内容",
         "copy": "复制"
       },
       "bilingual": {
@@ -1370,7 +1369,7 @@
         "send": "发送",
         "retry": "重试",
         "close": "关闭",
-        "continueInDrawer": "在面板中继续",
+        "continueInDrawer": "继续追问",
         "historyTitle": "历史对话",
         "historyLoading": "加载历史中…",
         "historyError": "历史对话加载失败",
@@ -1386,7 +1385,6 @@
         "newConversationAria": "新建 AI 对话",
         "closePanelAria": "关闭 AI 面板",
         "untitledConversation": "未命名对话",
-        "promptTranslate": "翻译：{text}",
         "promptAsk": "询问：{text}",
         "promptExplain": "解释：{text}",
         "wordDeepDivePrompt": "请结合当前语境深入讲解单词「{word}」的含义与用法。"

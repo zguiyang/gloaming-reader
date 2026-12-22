@@ -5,7 +5,7 @@ import type { InlineGlossAnchor } from '@/features/content/inline-gloss';
 import type { ReadingAnchor, ReadingStateStatus } from '@/shared/reader';
 import type { PartSummary } from '@/shared/works';
 
-export type ReaderInlineAssistKind = 'explain' | 'translate' | 'ask';
+export type ReaderInlineAssistKind = 'explain' | 'ask';
 
 export type ReaderFontSize = 'sm' | 'md' | 'lg';
 
@@ -437,9 +437,6 @@ export function formatInlineAssistPrompt(
   selectedText: string,
   question?: string,
 ): string {
-  if (kind === 'translate') {
-    return t(locale, 'content.reader.assist.promptTranslate', { text: selectedText });
-  }
   if (kind === 'ask') {
     return question?.trim() || t(locale, 'content.reader.assist.promptAsk', { text: selectedText });
   }

@@ -1307,7 +1307,6 @@
       "selection": {
         "toolbarAria": "Selection tools",
         "explain": "Explain",
-        "translateSelection": "Translate selection",
         "copy": "Copy"
       },
       "bilingual": {
@@ -1386,7 +1385,6 @@
         "newConversationAria": "New AI conversation",
         "closePanelAria": "Close AI panel",
         "untitledConversation": "Untitled conversation",
-        "promptTranslate": "Translate: {text}",
         "promptAsk": "Ask: {text}",
         "promptExplain": "Explain: {text}",
         "wordDeepDivePrompt": "Explain the meaning and usage of \"{word}\" in the current context."

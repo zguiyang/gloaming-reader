@@ -825,9 +825,9 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     return () => cancelAnimationFrame(frame);
   }, [activePartId, loadedPartId, scrollToFragment]);
 
-  function requestInlineAssist(kind: 'explain' | 'translate') {
+  function requestInlineExplain() {
     if (!selection) return;
-    void assist.runInlineAssist(kind, selection);
+    void assist.runInlineAssist('explain', selection);
   }
 
   function handleCyclePlaybackRate() {
@@ -1066,8 +1066,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         rect={selection?.rect}
         top={selection?.top ?? 0}
         left={selection?.left ?? 0}
-        onExplain={() => requestInlineAssist('explain')}
-        onTranslate={() => requestInlineAssist('translate')}
+        onExplain={requestInlineExplain}
         onCopy={() => {
           const quote = selection?.quote?.trim();
           if (!quote) return;
