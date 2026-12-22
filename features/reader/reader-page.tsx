@@ -21,6 +21,7 @@ import {
   dictionaryLookupQueryOptions,
   useDictionaryLookupQuery,
 } from '@/features/reader/dictionary/reader-dictionary-api';
+import { useReaderHardWords } from '@/features/reader/hard-words/use-reader-hard-words';
 import { ReaderDictionaryView } from '@/features/reader/dictionary/reader-dictionary-view';
 import {
   formatReaderApiError,
@@ -350,6 +351,13 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     ttsConfigured: reader?.ttsConfigured ?? false,
   });
   const stopAudio = readerAudio.stop;
+
+  useReaderHardWords({
+    contentRef,
+    partId: reader?.partId ?? null,
+    contentVersion: reader?.html ?? null,
+    enabled: isAuthenticated && Boolean(reader?.html),
+  });
 
   useReaderListenHighlight({
     contentRef,
@@ -776,6 +784,19 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     clearSelectionState();
   }
 
+  /** Hard-word markup skips the inline-gloss hop and opens the dictionary card. */
+  function handleTapHardWord(payload: ReaderWordTapPayload) {
+    clearSelectionState();
+    setDictionaryCard({
+      word: payload.word,
+      contextSentence: payload.contextSentence,
+      rect: payload.rect,
+      top: payload.rect.bottom + 8,
+      left: Math.min(Math.max(16, payload.rect.left + payload.rect.width / 2), window.innerWidth - 16),
+    });
+    assist.closeAiSurface();
+  }
+
   /** Blank tap closes the card only — glosses stay until the chapter is left. */
   function handleDismissCard() {
     setDictionaryCard(null);
@@ -1025,6 +1046,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           setSelectedSentenceIndex(null);
         }}
         onTapWord={handleTapWord}
+        onTapHardWord={handleTapHardWord}
         onDismissCard={handleDismissCard}
         isCardOpen={() => cardOpenRef.current}
         onCenterTap={() => {

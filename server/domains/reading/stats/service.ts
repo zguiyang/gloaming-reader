@@ -50,6 +50,11 @@ function lemmaRank(lemma: string): number {
   return lemmaRankMapLazy().get(lemma.toLowerCase()) ?? Number.POSITIVE_INFINITY;
 }
 
+/** Corpus frequency rank for a lemma (lower = more common). Unknown lemmas are ∞. */
+export function lemmaRankForLemma(lemma: string): number {
+  return lemmaRank(lemma);
+}
+
 export function countRunningWords(html: string): number {
   const text = stripHtml(html);
   if (!text) {

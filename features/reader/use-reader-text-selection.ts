@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 import { englishOffsetAtBoundary, englishTextOf } from '@/features/content/inline-gloss';
 import type { ReaderSelectionRect, ReaderTextAnchor } from '@/features/reader/reader-model';
+import { READER_HARD_WORD_ATTR } from '@/features/reader/hard-words/reader-hard-words-highlight';
 import { resolveTappedWord, type TappedWord } from '@/features/reader/reader-word-tap';
 
 export type ReaderTextSelectionPayload = {
@@ -33,6 +34,8 @@ type UseReaderTextSelectionArgs = {
   onClearSelection: () => void;
   /** A clean tap on an English word — look it up inline. */
   onTapWord?: (payload: ReaderWordTapPayload) => void;
+  /** Tap a server-marked hard word — open the dictionary card directly. */
+  onTapHardWord?: (payload: ReaderWordTapPayload) => void;
   /** A tap on blank reading space while the dictionary card is open — close it. */
   onDismissCard?: () => void;
   /** Whether the dictionary card is open; blank taps only consume then. */
@@ -102,18 +105,51 @@ function wordTapPayload(tapped: TappedWord, partId: string): ReaderWordTapPayloa
  * `selectionchange` events must not dismiss the toolbar; only an intentional
  * outside pointer/Escape dismisses it.
  */
+function hardWordTapPayload(hardEl: HTMLElement, partId: string): ReaderWordTapPayload | null {
+  const paragraphEl = hardEl.closest<HTMLElement>('[data-p]');
+  if (!paragraphEl) {
+    return null;
+  }
+  const dataP = paragraphEl.getAttribute('data-p');
+  const paragraphIndex = dataP !== null && dataP.trim() !== '' ? Number(dataP) : Number.NaN;
+  if (!Number.isFinite(paragraphIndex)) {
+    return null;
+  }
+  const word = hardEl.textContent?.trim() ?? '';
+  if (word.length < 2) {
+    return null;
+  }
+  const rect = hardEl.getBoundingClientRect();
+  return {
+    word,
+    paragraphId: paragraphIdFromElement(paragraphEl, partId, `${partId}-p1`),
+    contextSentence: extractContextSentence(englishTextOf(paragraphEl), word),
+    anchor: { paragraphIndex, start: 0, end: word.length },
+    rect: {
+      top: rect.top,
+      left: rect.left,
+      bottom: rect.bottom,
+      right: rect.right,
+      width: rect.width,
+      height: rect.height,
+    },
+  };
+}
+
 export function useReaderTextSelection({
   contentRef,
   partId,
   onSelectText,
   onClearSelection,
   onTapWord,
+  onTapHardWord,
   onDismissCard,
   isCardOpen,
 }: UseReaderTextSelectionArgs): void {
   const onSelectTextRef = useRef(onSelectText);
   const onClearSelectionRef = useRef(onClearSelection);
   const onTapWordRef = useRef(onTapWord);
+  const onTapHardWordRef = useRef(onTapHardWord);
   const onDismissCardRef = useRef(onDismissCard);
   const isCardOpenRef = useRef(isCardOpen);
   const partIdRef = useRef(partId);
@@ -122,10 +158,11 @@ export function useReaderTextSelection({
     onSelectTextRef.current = onSelectText;
     onClearSelectionRef.current = onClearSelection;
     onTapWordRef.current = onTapWord;
+    onTapHardWordRef.current = onTapHardWord;
     onDismissCardRef.current = onDismissCard;
     isCardOpenRef.current = isCardOpen;
     partIdRef.current = partId;
-  }, [onSelectText, onClearSelection, onTapWord, onDismissCard, isCardOpen, partId]);
+  }, [onSelectText, onClearSelection, onTapWord, onTapHardWord, onDismissCard, isCardOpen, partId]);
 
   useEffect(() => {
     const content = contentRef.current;
@@ -295,6 +332,16 @@ export function useReaderTextSelection({
         Math.hypot(event.clientX - pointerDownAt.x, event.clientY - pointerDownAt.y) > TAP_MOVE_SLOP_PX
       ) {
         return;
+      }
+
+      const hardEl = target.closest<HTMLElement>(`[${READER_HARD_WORD_ATTR}]`);
+      if (hardEl && onTapHardWordRef.current) {
+        const hardPayload = hardWordTapPayload(hardEl, partIdRef.current);
+        if (hardPayload) {
+          event.stopPropagation();
+          onTapHardWordRef.current(hardPayload);
+          return;
+        }
       }
 
       const tapped = resolveTappedWord(article, event.clientX, event.clientY);

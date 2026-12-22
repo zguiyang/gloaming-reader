@@ -1,4 +1,11 @@
-import type { DictionaryEntry } from '@/shared/dictionary';
+import {
+  type DictionaryEntry,
+  firstDictionaryGlossZh,
+  isGlossEchoOfWord,
+  normalizeInlineGlossText,
+} from '@/shared/dictionary';
+
+export { normalizeInlineGlossText };
 
 export type InlineGlossStatus = 'loading' | 'ready' | 'notFound' | 'error';
 
@@ -56,27 +63,6 @@ export function inlineGlossKey(anchor: InlineGlossAnchor): string {
 }
 
 /**
- * Keep exactly one short sense: first line, first semicolon-delimited segment,
- * no wrapping punctuation. Model output is instructed to be single-sense, but
- * dictionary glosses can still carry multi-sense strings like "你好；喂".
- */
-export function normalizeInlineGlossText(raw: string | undefined | null): string | null {
-  if (!raw) return null;
-  const firstLine = raw
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .find(Boolean);
-  if (!firstLine) return null;
-  const single = firstLine.split(/[;；]/)[0]?.trim() ?? '';
-  const cleaned = single.replace(/^[-–—:：\s]+|[\s。.,，;；:：]+$/g, '');
-  return cleaned || null;
-}
-
-function isEchoOfWord(gloss: string, word: string): boolean {
-  return gloss.trim().toLowerCase() === word.trim().toLowerCase();
-}
-
-/**
  * Inline gloss priority:
  * 1. Request-scoped contextual sense produced by dictionary enrichment (glossZh).
  * 2. Fallback: the first Chinese dictionary definition, still single-sense.
@@ -85,20 +71,11 @@ export function pickInlineGloss(entry: DictionaryEntry | null | undefined, word:
   if (!entry) return null;
 
   const contextual = normalizeInlineGlossText(entry.contextExamples?.[0]?.glossZh);
-  if (contextual && !isEchoOfWord(contextual, word)) {
+  if (contextual && !isGlossEchoOfWord(contextual, word)) {
     return contextual;
   }
 
-  for (const meaning of entry.meanings) {
-    for (const definition of meaning.definitions) {
-      const zh = normalizeInlineGlossText(definition.definitionZh);
-      if (zh && !isEchoOfWord(zh, word)) {
-        return zh;
-      }
-    }
-  }
-
-  return null;
+  return firstDictionaryGlossZh(entry, word);
 }
 
 export function buildInlineGlossSpecs(
@@ -180,6 +157,57 @@ export function englishOffsetAtBoundary(root: HTMLElement, boundaryNode: Node, b
   } catch {
     return null;
   }
+}
+
+function collectEligibleTextNodesInto(root: Node, out: Text[]): void {
+  collectEligibleTextNodes(root, out);
+}
+
+function rangeFromEnglishStreamOffset(nodes: readonly Text[], streamStart: number, streamEnd: number): Range | null {
+  if (nodes.length === 0 || streamEnd <= streamStart) {
+    return null;
+  }
+  const doc = nodes[0]!.ownerDocument;
+  if (!doc) {
+    return null;
+  }
+
+  let cursor = 0;
+  let startNode: Text | null = null;
+  let startOffset = 0;
+  let endNode: Text | null = null;
+  let endOffset = 0;
+
+  for (const node of nodes) {
+    const text = node.data;
+    const next = cursor + text.length;
+    if (startNode == null && streamStart < next) {
+      startNode = node;
+      startOffset = Math.max(0, streamStart - cursor);
+    }
+    if (streamEnd <= next) {
+      endNode = node;
+      endOffset = Math.max(0, streamEnd - cursor);
+      break;
+    }
+    cursor = next;
+  }
+
+  if (!startNode || !endNode) {
+    return null;
+  }
+
+  const range = doc.createRange();
+  range.setStart(startNode, Math.min(startOffset, startNode.data.length));
+  range.setEnd(endNode, Math.min(endOffset, endNode.data.length));
+  return range;
+}
+
+/** Map English-stream offsets inside a paragraph root to a live DOM range. */
+export function englishRangeFromOffsets(root: HTMLElement, start: number, end: number): Range | null {
+  const nodes: Text[] = [];
+  collectEligibleTextNodesInto(root, nodes);
+  return rangeFromEnglishStreamOffset(nodes, start, end);
 }
 
 function inlineGlossDisplayText(spec: InlineGlossSpec, labels: InlineGlossLabels): string {

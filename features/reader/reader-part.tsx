@@ -31,6 +31,7 @@ type ReaderPartProps = {
   onSelectText: (payload: ReaderTextSelectionPayload) => void;
   onClearSelection: () => void;
   onTapWord?: (payload: ReaderWordTapPayload) => void;
+  onTapHardWord?: (payload: ReaderWordTapPayload) => void;
   onDismissCard?: () => void;
   isCardOpen?: () => boolean;
   onCenterTap: () => void;
@@ -66,6 +67,7 @@ export function ReaderPart({
   onSelectText,
   onClearSelection,
   onTapWord,
+  onTapHardWord,
   onDismissCard,
   isCardOpen,
   onCenterTap,
@@ -82,6 +84,7 @@ export function ReaderPart({
     onSelectText,
     onClearSelection,
     onTapWord,
+    onTapHardWord,
     onDismissCard,
     isCardOpen,
   });

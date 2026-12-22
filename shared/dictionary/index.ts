@@ -30,3 +30,4 @@ export {
   testDictionaryBodySchema,
   testDictionaryResultSchema,
 } from './dictionary.ts';
+export { firstDictionaryGlossZh, isGlossEchoOfWord, normalizeInlineGlossText } from './gloss-text.ts';
