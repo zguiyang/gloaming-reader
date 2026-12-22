@@ -42,7 +42,7 @@ export function rememberAuthReturnPath(explicitPath?: string): void {
 
     const path = explicitPath ?? `${window.location.pathname}${window.location.search}`;
     const pathname = path.split('?')[0] ?? path;
-    if (!isSafeReturnPath(pathname) || pathname === '/') {
+    if (!isSafeReturnPath(pathname)) {
       return;
     }
 

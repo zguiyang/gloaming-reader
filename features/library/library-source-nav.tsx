@@ -60,8 +60,8 @@ function LibrarySourceNavContent({
 
   // Carry the current Library filters into tag management so returning keeps the same view.
   const manageHref = isLibraryFilterActive(filters)
-    ? `${AUTH_ROUTES.library}/tags?${new URLSearchParams({ returnTo: libraryFilterHref(filters) }).toString()}`
-    : `${AUTH_ROUTES.library}/tags`;
+    ? `${AUTH_ROUTES.libraryTags}?${new URLSearchParams({ returnTo: libraryFilterHref(filters) }).toString()}`
+    : AUTH_ROUTES.libraryTags;
 
   const submitNewTag = async () => {
     const name = newTagName.trim();

@@ -30,6 +30,7 @@ export function resolveWorkDetailReturnTo(value: string | string[] | undefined, 
 
   const isAllowedPath =
     target.pathname === AUTH_ROUTES.library ||
+    target.pathname === '/library' ||
     target.pathname === AUTH_ROUTES.history ||
     target.pathname === `/read/${encodeURIComponent(workId)}`;
   if (!isAllowedPath) {

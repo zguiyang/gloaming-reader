@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { t, type Locale } from '@/i18n';
 
+import { AUTH_ROUTES } from '@/constants';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
 import { useLocale } from '@/lib/locale-context';
@@ -98,7 +99,7 @@ export function BillingReturnPage() {
         <Link href="/pricing" className={buttonVariants({ variant: 'outline' })}>
           {t(locale, 'pricing.return.viewPlan')}
         </Link>
-        <Link href="/library" className={buttonVariants({ variant: 'ghost' })}>
+        <Link href={AUTH_ROUTES.library} className={buttonVariants({ variant: 'ghost' })}>
           {t(locale, 'pricing.return.goToLibrary')}
         </Link>
       </div>

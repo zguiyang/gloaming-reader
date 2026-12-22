@@ -8,6 +8,20 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactCompiler: true,
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: '/library',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/library/tags',
+        destination: '/tags',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

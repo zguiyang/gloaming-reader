@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { t } from '@/i18n';
 
+import { AUTH_ROUTES } from '@/constants';
 import { useAuthDialog } from '@/features/auth';
 import { bookDetailQueryKey } from '@/features/book-detail/book-detail-query-key';
 import { buildInlineGlossSpecs, type InlineGlossQuerySnapshot, inlineGlossKey } from '@/features/content/inline-gloss';
@@ -875,7 +876,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         queryClient.invalidateQueries({ queryKey: libraryQueryKey.all }),
         queryClient.invalidateQueries({ queryKey: bookDetailQueryKey.all }),
       ]);
-      router.push('/library');
+      router.push(AUTH_ROUTES.library);
     } catch (error) {
       if (isReadingStateRevisionConflict(error)) {
         const refreshed = await refetchState();
@@ -885,7 +886,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
             queryClient.invalidateQueries({ queryKey: libraryQueryKey.all }),
             queryClient.invalidateQueries({ queryKey: bookDetailQueryKey.all }),
           ]);
-          router.push('/library');
+          router.push(AUTH_ROUTES.library);
         } else if (recovered) {
           setLocalProgressRatio(recovered.progressRatio);
           const recoveredPartId = recovered.currentPartId ?? activePartId;

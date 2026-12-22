@@ -37,7 +37,7 @@ export function parseLibraryFilters(
   return { source, tagId };
 }
 
-/** Serialize filters to a canonical query; defaults are omitted so `/library` stays clean. */
+/** Serialize filters to a canonical query; defaults are omitted so the library home stays clean. */
 export function buildLibraryFilterQuery(filters: LibraryFilters, currentParams?: URLSearchParams): string {
   const params = new URLSearchParams(currentParams);
   params.delete('source');
@@ -77,7 +77,13 @@ export function libraryFilterHref(filters: LibraryFilters): string {
 
 const APP_ORIGIN = 'https://gloaming.invalid';
 
-/** Accept only an in-app `/library` return target; anything else falls back to the plain Library. */
+const LEGACY_LIBRARY_PATH = '/library';
+
+function isLibraryListPath(pathname: string): boolean {
+  return pathname === AUTH_ROUTES.library || pathname === LEGACY_LIBRARY_PATH;
+}
+
+/** Accept only an in-app library list return target; anything else falls back to the library home. */
 export function resolveLibraryReturnTo(value: string | string[] | undefined): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) {
     return AUTH_ROUTES.library;
@@ -94,7 +100,7 @@ export function resolveLibraryReturnTo(value: string | string[] | undefined): st
     return AUTH_ROUTES.library;
   }
 
-  if (target.origin !== APP_ORIGIN || target.pathname !== AUTH_ROUTES.library) {
+  if (target.origin !== APP_ORIGIN || !isLibraryListPath(target.pathname)) {
     return AUTH_ROUTES.library;
   }
 
