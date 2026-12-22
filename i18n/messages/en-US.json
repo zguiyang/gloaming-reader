@@ -1292,6 +1292,10 @@
         "aiAssist": "AI assist",
         "listen": "Listen"
       },
+      "hardWords": {
+        "chip": "Hard words · {count}",
+        "sheetTitle": "Hard words in view"
+      },
       "toc": {
         "label": "Contents",
         "collapse": "Close contents",

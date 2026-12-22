@@ -1292,6 +1292,10 @@
         "aiAssist": "AI 辅助",
         "listen": "朗读"
       },
+      "hardWords": {
+        "chip": "难词 · {count}",
+        "sheetTitle": "本节难词"
+      },
       "toc": {
         "label": "目录",
         "collapse": "收起目录",

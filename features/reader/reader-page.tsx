@@ -21,6 +21,9 @@ import {
   dictionaryLookupQueryOptions,
   useDictionaryLookupQuery,
 } from '@/features/reader/dictionary/reader-dictionary-api';
+import { dedupeHardWordsByLemma } from '@/features/reader/hard-words/reader-hard-words-list';
+import { scrollToHardWordItem } from '@/features/reader/hard-words/reader-hard-words-highlight';
+import { ReaderHardWordsSheet } from '@/features/reader/hard-words/reader-hard-words-sheet';
 import { useReaderHardWords } from '@/features/reader/hard-words/use-reader-hard-words';
 import { ReaderDictionaryView } from '@/features/reader/dictionary/reader-dictionary-view';
 import {
@@ -185,6 +188,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     getReaderChromeHintServerSnapshot,
   );
   const [isTocOpen, setIsTocOpen] = useState(false);
+  const [hardWordsSheetOpen, setHardWordsSheetOpen] = useState(false);
   const [fontSize, setFontSize] = useState<ReaderFontSize>('md');
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
   // Inline glosses accumulate for the current chapter visit and stay put once
@@ -352,12 +356,17 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
   });
   const stopAudio = readerAudio.stop;
 
-  useReaderHardWords({
+  const hardWordsQuery = useReaderHardWords({
     contentRef,
     partId: reader?.partId ?? null,
     contentVersion: reader?.html ?? null,
     enabled: isAuthenticated && Boolean(reader?.html),
   });
+
+  const hardWordEntries = useMemo(
+    () => dedupeHardWordsByLemma(hardWordsQuery.data?.items ?? []),
+    [hardWordsQuery.data?.items],
+  );
 
   useReaderListenHighlight({
     contentRef,
@@ -973,6 +982,18 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         onSelectChapter={(partId) => void navigateToPart(partId, 'navigate')}
       />
 
+      <ReaderHardWordsSheet
+        open={hardWordsSheetOpen}
+        onOpenChange={setHardWordsSheetOpen}
+        entries={hardWordEntries}
+        onSelectEntry={(entry) => {
+          const body = contentRef.current?.querySelector('.reading-body') ?? null;
+          scrollToHardWordItem(body, entry.anchor);
+          setHardWordsSheetOpen(false);
+          readerChrome.notifyChromeInteraction();
+        }}
+      />
+
       <ReaderChrome
         visible={readerChrome.visible}
         onPointerEnter={readerChrome.onChromePointerEnter}
@@ -1016,6 +1037,8 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           translate.toggleBilingual();
           dismissChromeHint();
         }}
+        hardWordsCount={hardWordEntries.length}
+        onOpenHardWords={() => setHardWordsSheetOpen(true)}
       />
 
       <ReaderPart

@@ -31,6 +31,8 @@ type ReaderChromeProps = {
   onToggleAi: () => void;
   onToggleTts: () => void;
   onToggleBilingual: () => void;
+  hardWordsCount?: number;
+  onOpenHardWords?: () => void;
 };
 
 function navigateReaderBack(router: ReturnType<typeof useRouter>) {
@@ -61,6 +63,8 @@ export function ReaderChrome({
   onToggleAi,
   onToggleTts,
   onToggleBilingual,
+  hardWordsCount = 0,
+  onOpenHardWords,
 }: ReaderChromeProps) {
   const router = useRouter();
   const { locale } = useLocale();
@@ -179,6 +183,18 @@ export function ReaderChrome({
           style={{ width: `${fill}%` }}
         />
       </div>
+
+      {hardWordsCount > 0 && onOpenHardWords ? (
+        <div className="border-t border-border/30 px-3 py-1.5 md:px-6">
+          <button
+            type="button"
+            className="text-xs font-medium text-brand-deep hover:underline"
+            onClick={wrapChromeAction(onOpenHardWords)}
+          >
+            {t(locale, 'content.reader.hardWords.chip', { count: hardWordsCount })}
+          </button>
+        </div>
+      ) : null}
     </header>
   );
 }
