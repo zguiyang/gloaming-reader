@@ -503,7 +503,8 @@
       "ttsCharactersPerMonth": "{limit} speech characters / month",
       "maxBooks": "{limit} books on the shelf"
     },
-    "unlimitedState": "This account is not limited by plan quotas."
+    "unlimitedState": "This account is not limited by plan quotas.",
+    "unlimitedCta": "No subscription needed"
   },
   "admin": {
     "shell": {
@@ -1574,7 +1575,8 @@
         "manualSubscription": "This subscription was granted manually and can't be changed here.",
         "planChangeUnavailable": "Plan changes aren't available for this subscription.",
         "planChangeWindow": "Too close to the renewal date. Try again after the next renewal.",
-        "alreadyOnPlan": "You're already on this plan and billing cycle."
+        "alreadyOnPlan": "You're already on this plan and billing cycle.",
+        "subscriptionNotAllowed": "This account cannot subscribe or change plans here."
       }
     }
   }
