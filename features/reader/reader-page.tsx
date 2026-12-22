@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 
@@ -9,7 +9,7 @@ import { t } from '@/i18n';
 
 import { useAuthDialog } from '@/features/auth';
 import { bookDetailQueryKey } from '@/features/book-detail/book-detail-query-key';
-import { buildInlineGlossSpecs, type InlineGlossSpec, inlineGlossKey } from '@/features/content/inline-gloss';
+import { buildInlineGlossSpecs, type InlineGlossQuerySnapshot, inlineGlossKey } from '@/features/content/inline-gloss';
 import { libraryQueryKey } from '@/features/library/library-api';
 import { ReaderAiDrawer } from '@/features/reader/assist/reader-ai-drawer';
 import { ReaderAiInline } from '@/features/reader/assist/reader-ai-inline';
@@ -17,7 +17,10 @@ import { useReaderAssist } from '@/features/reader/assist/use-reader-assist';
 import { useReaderListenHighlight } from '@/features/reader/audio/reader-audio-highlight';
 import { ReaderTts } from '@/features/reader/audio/reader-tts';
 import { useReaderAudio } from '@/features/reader/audio/use-reader-audio';
-import { useDictionaryLookupQuery } from '@/features/reader/dictionary/reader-dictionary-api';
+import {
+  dictionaryLookupQueryOptions,
+  useDictionaryLookupQuery,
+} from '@/features/reader/dictionary/reader-dictionary-api';
 import { ReaderDictionaryView } from '@/features/reader/dictionary/reader-dictionary-view';
 import {
   formatReaderApiError,
@@ -105,7 +108,7 @@ type ReaderDictionaryCardState = {
   left: number;
 };
 
-const NO_INLINE_GLOSS_SPECS: InlineGlossSpec[] = [];
+const NO_INLINE_GLOSSES: ReaderInlineGloss[] = [];
 
 /** Keydown targets that own scroll/activation keys instead of the reading column. */
 function isInteractiveScrollTarget(target: EventTarget | null): boolean {
@@ -183,16 +186,15 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
   const [isTocOpen, setIsTocOpen] = useState(false);
   const [fontSize, setFontSize] = useState<ReaderFontSize>('md');
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
-  // One inline gloss at a time: tapping another word switches it, a blank tap
-  // dismisses it, and the dictionary card is its second hop. Both are tagged
-  // with the visit key so a chapter change or refresh drops them without an
-  // extra reset effect.
+  // Inline glosses accumulate for the current chapter visit and stay put once
+  // shown — closing the card never hides them; only leaving the chapter or a
+  // reload drops them. The card is their transient second hop.
   const chapterVisitKey = `${workId}:${activePartId ?? ''}`;
-  const [activeGlossState, setActiveGlossState] = useState<{ visitKey: string; gloss: ReaderInlineGloss | null }>({
+  const [glossesState, setGlossesState] = useState<{ visitKey: string; items: ReaderInlineGloss[] }>({
     visitKey: '',
-    gloss: null,
+    items: NO_INLINE_GLOSSES,
   });
-  const activeGloss = activeGlossState.visitKey === chapterVisitKey ? activeGlossState.gloss : null;
+  const glosses = glossesState.visitKey === chapterVisitKey ? glossesState.items : NO_INLINE_GLOSSES;
   const [dictionaryCardState, setDictionaryCardState] = useState<{
     visitKey: string;
     card: ReaderDictionaryCardState;
@@ -200,20 +202,33 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
   const dictionaryCard =
     dictionaryCardState && dictionaryCardState.visitKey === chapterVisitKey ? dictionaryCardState.card : null;
 
-  function setActiveGloss(gloss: ReaderInlineGloss | null) {
-    setActiveGlossState({ visitKey: chapterVisitKey, gloss });
+  function setGlosses(updater: (prev: ReaderInlineGloss[]) => ReaderInlineGloss[]) {
+    setGlossesState((prev) => ({
+      visitKey: chapterVisitKey,
+      items: updater(prev.visitKey === chapterVisitKey ? prev.items : NO_INLINE_GLOSSES),
+    }));
   }
 
   function setDictionaryCard(card: ReaderDictionaryCardState | null) {
     setDictionaryCardState(card ? { visitKey: chapterVisitKey, card } : null);
   }
 
-  // Read by the article click handler in the same event that dismisses a gloss,
+  // Read by the article click handler in the same event that closes the card,
   // so it must reflect the rendered state without waiting for a re-render.
-  const glossSurfaceOpenRef = useRef(false);
+  const cardOpenRef = useRef(false);
   useEffect(() => {
-    glossSurfaceOpenRef.current = Boolean(activeGloss || dictionaryCard);
-  }, [activeGloss, dictionaryCard]);
+    cardOpenRef.current = Boolean(dictionaryCard);
+  }, [dictionaryCard]);
+
+  // Leaving a chapter drops its glosses and card for good: the stored items
+  // keep their old visit key, so coming back to that chapter must not bring
+  // them back.
+  const [renderedVisitKey, setRenderedVisitKey] = useState(chapterVisitKey);
+  if (renderedVisitKey !== chapterVisitKey) {
+    setRenderedVisitKey(chapterVisitKey);
+    setGlossesState({ visitKey: chapterVisitKey, items: NO_INLINE_GLOSSES });
+    setDictionaryCardState(null);
+  }
   const [playbackRate, setPlaybackRate] = useState<ReaderPlaybackRate>(DEFAULT_READER_PLAYBACK_RATE);
   const [listeningSentenceIndex, setListeningSentenceIndex] = useState<number | null>(null);
   const [selectedSentenceIndex, setSelectedSentenceIndex] = useState<number | null>(null);
@@ -297,24 +312,26 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     ],
   );
 
-  const glossQuery = useDictionaryLookupQuery({
-    word: activeGloss?.word ?? null,
-    contextSentence: activeGloss?.contextSentence,
-    workId,
-    partId: activePartId ?? undefined,
-    enabled: Boolean(activeGloss),
-  });
-
-  const inlineGlosses = useMemo(
+  const glossQueries = useMemo(
     () =>
-      activeGloss
-        ? buildInlineGlossSpecs(
-            [activeGloss],
-            [{ isPending: glossQuery.isPending, isError: glossQuery.isError, data: glossQuery.data }],
-          )
-        : NO_INLINE_GLOSS_SPECS,
-    [activeGloss, glossQuery.isPending, glossQuery.isError, glossQuery.data],
+      glosses.map((gloss) =>
+        dictionaryLookupQueryOptions({
+          word: gloss.word,
+          contextSentence: gloss.contextSentence,
+          workId,
+          partId: activePartId ?? undefined,
+        }),
+      ),
+    [glosses, workId, activePartId],
   );
+  const combineInlineGlosses = useCallback(
+    (results: readonly InlineGlossQuerySnapshot[]) => buildInlineGlossSpecs(glosses, results),
+    [glosses],
+  );
+  const inlineGlosses = useQueries({
+    queries: glossQueries,
+    combine: combineInlineGlosses,
+  });
 
   const dictionaryQuery = useDictionaryLookupQuery({
     word: dictionaryCard?.word ?? null,
@@ -737,26 +754,30 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
   }
 
   function handleInlineGlossClick(key: string, element: HTMLElement) {
-    if (!activeGloss || activeGloss.key !== key) return;
-    openGlossCard(activeGloss, rectOf(element.getBoundingClientRect()));
+    const gloss = glosses.find((item) => item.key === key);
+    if (!gloss) return;
+    openGlossCard(gloss, rectOf(element.getBoundingClientRect()));
   }
 
-  /** First hop switches the inline gloss; tapping the same word again opens the card. */
+  /** First hop adds the gloss; tapping a word that already has one opens its card. */
   function handleTapWord(payload: ReaderWordTapPayload) {
     const key = inlineGlossKey(payload.anchor);
-    if (activeGloss?.key === key) {
+    const existing = glosses.find((gloss) => gloss.key === key);
+    if (existing) {
       const glossEl = contentRef.current?.querySelector<HTMLElement>(`[data-inline-gloss-key="${key}"]`);
-      openGlossCard(activeGloss, glossEl ? rectOf(glossEl.getBoundingClientRect()) : payload.rect);
+      openGlossCard(existing, glossEl ? rectOf(glossEl.getBoundingClientRect()) : payload.rect);
       return;
     }
-    setActiveGloss({ key, word: payload.word, contextSentence: payload.contextSentence, anchor: payload.anchor });
+    setGlosses((prev) => [
+      ...prev,
+      { key, word: payload.word, contextSentence: payload.contextSentence, anchor: payload.anchor },
+    ]);
     setDictionaryCard(null);
     clearSelectionState();
   }
 
-  /** Blank tap: dismiss the gloss and its card. */
-  function handleTapBlank() {
-    setActiveGloss(null);
+  /** Blank tap closes the card only — glosses stay until the chapter is left. */
+  function handleDismissCard() {
     setDictionaryCard(null);
   }
 
@@ -1004,13 +1025,13 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           setSelectedSentenceIndex(null);
         }}
         onTapWord={handleTapWord}
-        onTapBlank={handleTapBlank}
-        isGlossOpen={() => glossSurfaceOpenRef.current}
+        onDismissCard={handleDismissCard}
+        isCardOpen={() => cardOpenRef.current}
         onCenterTap={() => {
-          // A blank tap inside the article already dismissed an open gloss or
-          // card; taps outside the article reach here and must dismiss too.
-          if (glossSurfaceOpenRef.current) {
-            handleTapBlank();
+          // A blank tap inside the article already closed an open card; taps
+          // outside the article reach here and must close it too.
+          if (cardOpenRef.current) {
+            handleDismissCard();
             return;
           }
           readerChrome.toggleFromReaderContent();
@@ -1057,11 +1078,25 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
 
           const anchor = selection.anchor;
           if (anchor) {
-            setActiveGloss({
-              key: inlineGlossKey(anchor),
-              word: targetWord,
-              contextSentence: selection.contextSentence,
-              anchor,
+            const key = inlineGlossKey(anchor);
+            setGlosses((prev) => {
+              const existing = prev.find((gloss) => gloss.key === key);
+              if (existing) {
+                return prev.map((gloss) =>
+                  gloss.key === key
+                    ? { ...gloss, word: targetWord, contextSentence: selection.contextSentence }
+                    : gloss,
+                );
+              }
+              return [
+                ...prev,
+                {
+                  key,
+                  word: targetWord,
+                  contextSentence: selection.contextSentence,
+                  anchor,
+                },
+              ];
             });
             setDictionaryCard(null);
             clearSelectionState();

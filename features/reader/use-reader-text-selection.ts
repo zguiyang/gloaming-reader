@@ -34,10 +34,10 @@ type UseReaderTextSelectionArgs = {
   onClearSelection: () => void;
   /** A clean tap on an English word — look it up inline. */
   onTapWord?: (payload: ReaderWordTapPayload) => void;
-  /** A tap on blank reading space while a gloss or card is open — dismiss them. */
-  onTapBlank?: () => void;
-  /** Whether a gloss or dictionary card is open; blank taps only consume then. */
-  isGlossOpen?: () => boolean;
+  /** A tap on blank reading space while the dictionary card is open — close it. */
+  onDismissCard?: () => void;
+  /** Whether the dictionary card is open; blank taps only consume then. */
+  isCardOpen?: () => boolean;
 };
 
 /** Pointer travel that turns a tap into a drag; such clicks own no tap action. */
@@ -109,24 +109,24 @@ export function useReaderTextSelection({
   onSelectText,
   onClearSelection,
   onTapWord,
-  onTapBlank,
-  isGlossOpen,
+  onDismissCard,
+  isCardOpen,
 }: UseReaderTextSelectionArgs): void {
   const onSelectTextRef = useRef(onSelectText);
   const onClearSelectionRef = useRef(onClearSelection);
   const onTapWordRef = useRef(onTapWord);
-  const onTapBlankRef = useRef(onTapBlank);
-  const isGlossOpenRef = useRef(isGlossOpen);
+  const onDismissCardRef = useRef(onDismissCard);
+  const isCardOpenRef = useRef(isCardOpen);
   const partIdRef = useRef(partId);
 
   useEffect(() => {
     onSelectTextRef.current = onSelectText;
     onClearSelectionRef.current = onClearSelection;
     onTapWordRef.current = onTapWord;
-    onTapBlankRef.current = onTapBlank;
-    isGlossOpenRef.current = isGlossOpen;
+    onDismissCardRef.current = onDismissCard;
+    isCardOpenRef.current = isCardOpen;
     partIdRef.current = partId;
-  }, [onSelectText, onClearSelection, onTapWord, onTapBlank, isGlossOpen, partId]);
+  }, [onSelectText, onClearSelection, onTapWord, onDismissCard, isCardOpen, partId]);
 
   useEffect(() => {
     const content = contentRef.current;
@@ -297,9 +297,9 @@ export function useReaderTextSelection({
 
     /**
      * Word taps own the click: a clean tap on an English word starts (or
-     * advances) the inline gloss flow, and a blank tap dismisses an open gloss
-     * or card. Captured on the article so a consumed tap never reaches the
-     * center-tap chrome toggle or the sentence focus toggle below it.
+     * advances) the inline gloss flow, and a blank tap closes an open card.
+     * Captured on the article so a consumed tap never reaches the center-tap
+     * chrome toggle or the sentence focus toggle below it.
      */
     const onArticleClick = (event: MouseEvent) => {
       if (event.button !== 0) return;
@@ -325,9 +325,9 @@ export function useReaderTextSelection({
         return;
       }
 
-      if (isGlossOpenRef.current?.()) {
+      if (isCardOpenRef.current?.()) {
         event.stopPropagation();
-        onTapBlankRef.current?.();
+        onDismissCardRef.current?.();
       }
     };
 

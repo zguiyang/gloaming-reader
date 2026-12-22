@@ -31,8 +31,8 @@ type ReaderPartProps = {
   onSelectText: (payload: ReaderTextSelectionPayload) => void;
   onClearSelection: () => void;
   onTapWord?: (payload: ReaderWordTapPayload) => void;
-  onTapBlank?: () => void;
-  isGlossOpen?: () => boolean;
+  onDismissCard?: () => void;
+  isCardOpen?: () => boolean;
   onCenterTap: () => void;
   /** Handles relative EPUB links; the reader maps them to parts. */
   onContentLink?: (href: string) => void;
@@ -66,8 +66,8 @@ export function ReaderPart({
   onSelectText,
   onClearSelection,
   onTapWord,
-  onTapBlank,
-  isGlossOpen,
+  onDismissCard,
+  isCardOpen,
   onCenterTap,
   onContentLink,
   onScroll,
@@ -82,8 +82,8 @@ export function ReaderPart({
     onSelectText,
     onClearSelection,
     onTapWord,
-    onTapBlank,
-    isGlossOpen,
+    onDismissCard,
+    isCardOpen,
   });
 
   function handleContentClick(event: MouseEvent<HTMLElement>) {
