@@ -220,7 +220,7 @@ async function lookupWordOnce(options: LookupWordOptions): Promise<DictionaryEnt
   // L4: AI Enrichment (if enabled). Context examples stay on the response only.
   if (config.enableAiEnrichment) {
     if (hasContext) {
-      const enriched = await enrichFreshEntryWithAi(baseGeneric, options.actor, lookupContext);
+      const enriched = await enrichFreshEntryWithAi(baseGeneric, options.actor, lookupContext, cacheTtlSeconds);
       genericToPersist = enriched.generic;
       responseEntry = enriched.response;
     } else {
