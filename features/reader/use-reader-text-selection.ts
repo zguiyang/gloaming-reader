@@ -2,13 +2,15 @@
 
 import { type RefObject, useEffect, useRef } from 'react';
 
-import type { ReaderSelectionRect } from '@/features/reader/reader-model';
+import { englishOffsetAtBoundary, englishTextOf } from '@/features/content/inline-gloss';
+import type { ReaderSelectionRect, ReaderTextAnchor } from '@/features/reader/reader-model';
 
 export type ReaderTextSelectionPayload = {
   quote: string;
   paragraphId: string;
   contextSentence?: string;
   sentenceIndex?: number;
+  anchor?: ReaderTextAnchor;
   rect?: ReaderSelectionRect;
   top: number;
   left: number;
@@ -111,7 +113,9 @@ export function useReaderTextSelection({
 
       const paragraphEl = anchorEl.closest('[data-p]') as HTMLElement | null;
       const paragraphId = paragraphIdFromElement(paragraphEl, partIdRef.current, `${partIdRef.current}-p1`);
-      const paragraphText = paragraphEl?.textContent?.trim() || '';
+      // English-only text keeps bilingual zh slots and prior inline glosses out
+      // of both the context sentence and the paragraph character offsets.
+      const paragraphText = paragraphEl ? englishTextOf(paragraphEl) : '';
       const contextSentence = extractContextSentence(paragraphText, quote);
       const sentenceEl = anchorEl.closest('[data-sentence-index]') as HTMLElement | null;
       const sentenceIndexAttr = sentenceEl?.getAttribute('data-sentence-index');
@@ -120,11 +124,30 @@ export function useReaderTextSelection({
       const rect = range?.getBoundingClientRect();
       if (!rect || (rect.width === 0 && rect.height === 0)) return false;
 
+      let anchor: ReaderTextAnchor | undefined;
+      if (paragraphEl && range) {
+        const dataP = paragraphEl.getAttribute('data-p');
+        const paragraphIndex = dataP !== null && dataP.trim() !== '' ? Number(dataP) : Number.NaN;
+        if (Number.isFinite(paragraphIndex)) {
+          const start = englishOffsetAtBoundary(paragraphEl, range.startContainer, range.startOffset);
+          const end = englishOffsetAtBoundary(paragraphEl, range.endContainer, range.endOffset);
+          if (start !== null && end !== null && end > start) {
+            anchor = { paragraphIndex, start, end };
+          } else {
+            const fallbackStart = paragraphText.toLowerCase().indexOf(quote.toLowerCase());
+            if (fallbackStart >= 0) {
+              anchor = { paragraphIndex, start: fallbackStart, end: fallbackStart + quote.length };
+            }
+          }
+        }
+      }
+
       onSelectTextRef.current({
         quote,
         paragraphId,
         contextSentence,
         sentenceIndex: sentenceIndex !== undefined && !Number.isNaN(sentenceIndex) ? sentenceIndex : undefined,
+        anchor,
         rect: {
           top: rect.top,
           left: rect.left,

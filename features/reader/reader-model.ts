@@ -1,6 +1,7 @@
 /** Reader UI types — aligned with split reader APIs. */
 
 import { DEFAULT_LOCALE, type Locale, t } from '@/i18n';
+import type { InlineGlossAnchor } from '@/features/content/inline-gloss';
 import type { ReadingAnchor, ReadingStateStatus } from '@/shared/reader';
 import type { PartSummary } from '@/shared/works';
 
@@ -63,10 +64,14 @@ export type ReaderSelectionRect = {
   height: number;
 };
 
+export type ReaderTextAnchor = InlineGlossAnchor;
+
 export type ReaderSelection = {
   quote: string;
   paragraphId: string;
   contextSentence?: string;
+  /** English-text char range in the paragraph where a lookup should insert its inline gloss. */
+  anchor?: ReaderTextAnchor;
   rect?: ReaderSelectionRect;
   top: number;
   left: number;

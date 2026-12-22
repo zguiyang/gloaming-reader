@@ -52,6 +52,8 @@ export type DictionaryMeaning = z.infer<typeof dictionaryMeaningSchema>;
 export const dictionaryContextExampleSchema = z.object({
   sentence: z.string(),
   sentenceZh: z.string().optional(),
+  /** Single best Chinese sense for the word in this sentence (request-scoped). */
+  glossZh: z.string().optional(),
   note: z.string().optional(),
   workId: z.string().optional(),
   partId: z.string().optional(),

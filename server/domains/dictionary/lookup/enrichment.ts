@@ -34,6 +34,8 @@ const aiMeaningsOutputSchema = z.object({
 
 /** Request-scoped context translation — the primary AI enrichment for reading. */
 const aiContextOnlyOutputSchema = z.object({
+  // Optional on purpose: a missing gloss must not discard the sentence translation.
+  glossZh: z.string().trim().min(1).max(80).optional(),
   contextSentenceZh: z.string().trim().min(1),
   contextNote: z.string().trim().min(1).optional(),
 });
@@ -45,6 +47,7 @@ const MEANINGS_SCHEMA_HINT = `{
 }`;
 
 const CONTEXT_SCHEMA_HINT = `{
+  "glossZh": "该词在此句中的唯一最佳简短中文义项",
   "contextSentenceZh": "上下文句子的自然中文翻译",
   "contextNote": "一两句说明该词在此句中的用法（可选）"
 }`;
@@ -81,7 +84,7 @@ function entryHasChineseGloss(entry: DictionaryEntry): boolean {
 
 function buildRequestContextExample(
   context: LookupContext,
-  extras?: { sentenceZh?: string; note?: string },
+  extras?: { sentenceZh?: string; glossZh?: string; note?: string },
 ): DictionaryContextExample | null {
   const sentence = context.sentence?.trim();
   if (!sentence) {
@@ -90,6 +93,7 @@ function buildRequestContextExample(
   return {
     sentence,
     sentenceZh: extras?.sentenceZh,
+    glossZh: extras?.glossZh,
     note: extras?.note,
     workId: context.workId,
     partId: context.partId,
@@ -304,6 +308,7 @@ async function attachRequestScopedContext(
       `"${sentence}"`,
       ``,
       `Translate the full context sentence into natural Chinese (contextSentenceZh).`,
+      `Give exactly ONE short Chinese gloss (glossZh) for "${entry.word}" as used in this sentence: pick the single dictionary sense that fits this context best and render it as a short Chinese meaning (no part of speech, no explanation, no parentheses, no semicolons, no multiple senses, no surrounding quotes).`,
       `Optionally add a brief (1-2 sentences) reading note (contextNote) on how "${entry.word}" works in this sentence.`,
       `If the note includes English words or a mini-example, use plain everyday English—not rare or academic wording.`,
     ];
@@ -320,6 +325,7 @@ async function attachRequestScopedContext(
       generic,
       buildRequestContextExample(context, {
         sentenceZh: parsed.contextSentenceZh,
+        glossZh: parsed.glossZh,
         note: parsed.contextNote,
       }),
     );

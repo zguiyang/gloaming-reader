@@ -10,6 +10,7 @@ import { t } from '@/i18n';
 import type { TranslateSentenceEn } from '@/shared/translate';
 
 import type { BilingualTranslationData } from '@/features/content/bilingual-translation';
+import { type InlineGlossLabels, type InlineGlossSpec, insertInlineGlosses } from '@/features/content/inline-gloss';
 import { isModelNotConfiguredMessage } from '@/lib/ai-config-guidance';
 import { useLocale } from '@/lib/locale-context';
 import { cn } from '@/lib/utils';
@@ -44,6 +45,8 @@ export type ReadingPartViewProps = {
   bilingualData?: BilingualTranslationData | null;
   focusedSentenceIndex?: number | null;
   onSentenceClick?: (index: number) => void;
+  inlineGlosses?: readonly InlineGlossSpec[];
+  onInlineGlossClick?: (key: string, element: HTMLElement) => void;
   onBilingualRetry?: () => void;
 };
 
@@ -290,16 +293,24 @@ export function transformBilingualHtml(
     focusedSentenceIndex?: number | null;
     parserDoc?: Document;
     labels: BilingualTransformLabels;
+    inlineGlosses?: readonly InlineGlossSpec[];
+    inlineGlossLabels?: InlineGlossLabels;
   },
 ): string {
-  const { isBilingual = false, bilingualData, focusedSentenceIndex, parserDoc, labels } = options;
+  const {
+    isBilingual = false,
+    bilingualData,
+    focusedSentenceIndex,
+    parserDoc,
+    labels,
+    inlineGlosses = [],
+    inlineGlossLabels,
+  } = options;
   const sanitizedHtml = sanitizeHtml(html);
-  if (!isBilingual || !bilingualData) {
-    return sanitizedHtml;
-  }
-
-  const { sentences, translationsByIndex } = bilingualData;
-  if (sentences.length === 0) {
+  const sentences = bilingualData?.sentences ?? [];
+  const shouldSplitBilingual = Boolean(isBilingual && bilingualData && sentences.length > 0);
+  const hasInlineGlosses = inlineGlosses.length > 0;
+  if ((!shouldSplitBilingual && !hasInlineGlosses) || !sanitizedHtml) {
     return sanitizedHtml;
   }
 
@@ -312,20 +323,27 @@ export function transformBilingualHtml(
     doc = parser.parseFromString(sanitizedHtml, 'text/html');
   }
 
-  const sentencesByParagraph = new Map<number, TranslateSentenceEn[]>();
-  for (const sentence of sentences) {
-    const list = sentencesByParagraph.get(sentence.paragraphIndex) ?? [];
-    list.push(sentence);
-    sentencesByParagraph.set(sentence.paragraphIndex, list);
+  if (shouldSplitBilingual && bilingualData) {
+    const { translationsByIndex } = bilingualData;
+    const sentencesByParagraph = new Map<number, TranslateSentenceEn[]>();
+    for (const sentence of sentences) {
+      const list = sentencesByParagraph.get(sentence.paragraphIndex) ?? [];
+      list.push(sentence);
+      sentencesByParagraph.set(sentence.paragraphIndex, list);
+    }
+
+    doc.querySelectorAll('[data-p]').forEach((el) => {
+      const pIndex = Number(el.getAttribute('data-p'));
+      const pSentences = sentencesByParagraph.get(pIndex);
+      if (pSentences && pSentences.length > 0) {
+        splitElementIntoSentences(doc!, el, pSentences, translationsByIndex, labels, focusedSentenceIndex);
+      }
+    });
   }
 
-  doc.querySelectorAll('[data-p]').forEach((el) => {
-    const pIndex = Number(el.getAttribute('data-p'));
-    const pSentences = sentencesByParagraph.get(pIndex);
-    if (pSentences && pSentences.length > 0) {
-      splitElementIntoSentences(doc!, el, pSentences, translationsByIndex, labels, focusedSentenceIndex);
-    }
-  });
+  if (hasInlineGlosses && inlineGlossLabels) {
+    insertInlineGlosses(doc, inlineGlosses, inlineGlossLabels);
+  }
 
   return doc.body.innerHTML;
 }
@@ -348,6 +366,8 @@ export function ReadingPartView({
   bilingualData,
   focusedSentenceIndex,
   onSentenceClick,
+  inlineGlosses,
+  onInlineGlossClick,
   onBilingualRetry,
 }: ReadingPartViewProps) {
   const { locale } = useLocale();
@@ -359,6 +379,14 @@ export function ReadingPartView({
     }),
     [locale, bilingualData?.isStreaming],
   );
+  const inlineGlossLabels = useMemo<InlineGlossLabels>(
+    () => ({
+      loadingAria: t(locale, 'content.reader.dictionary.inlineGlossLoading'),
+      notFound: t(locale, 'content.reader.dictionary.inlineGlossNotFound'),
+      error: t(locale, 'content.reader.dictionary.inlineGlossError'),
+    }),
+    [locale],
+  );
 
   const renderedHtml = useMemo(
     () =>
@@ -367,8 +395,10 @@ export function ReadingPartView({
         bilingualData,
         focusedSentenceIndex,
         labels: bilingualLabels,
+        inlineGlosses,
+        inlineGlossLabels,
       }),
-    [html, isBilingual, bilingualData, focusedSentenceIndex, bilingualLabels],
+    [html, isBilingual, bilingualData, focusedSentenceIndex, bilingualLabels, inlineGlosses, inlineGlossLabels],
   );
 
   const missingTranslationCount = useMemo(() => {
@@ -380,8 +410,17 @@ export function ReadingPartView({
   }, [isBilingual, bilingualData]);
 
   const handleArticleClick = (event: MouseEvent<HTMLElement>) => {
-    if (!onSentenceClick) return;
     const target = event.target as HTMLElement | null;
+    const glossEl = target?.closest<HTMLElement>('[data-inline-gloss]');
+    if (glossEl) {
+      const key = glossEl.getAttribute('data-inline-gloss-key');
+      if (key && onInlineGlossClick) {
+        event.stopPropagation();
+        onInlineGlossClick(key, glossEl);
+      }
+      return;
+    }
+    if (!onSentenceClick) return;
     const sentenceEl = target?.closest('[data-sentence-index]');
     if (sentenceEl) {
       const idxAttr = sentenceEl.getAttribute('data-sentence-index');
@@ -391,6 +430,17 @@ export function ReadingPartView({
     }
   };
 
+  const handleArticleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target as HTMLElement | null;
+    const glossEl = target?.closest<HTMLElement>('[data-inline-gloss]');
+    if (!glossEl || !onInlineGlossClick) return;
+    const key = glossEl.getAttribute('data-inline-gloss-key');
+    if (!key) return;
+    event.preventDefault();
+    onInlineGlossClick(key, glossEl);
+  };
+
   return (
     <article
       onMouseUp={onArticleMouseUp}
@@ -398,6 +448,7 @@ export function ReadingPartView({
       tabIndex={onArticleKeyUp || suppressNativeSelectionChrome ? 0 : undefined}
       aria-label={onArticleKeyUp || suppressNativeSelectionChrome ? t(locale, 'content.reader.readingArea') : undefined}
       onClick={handleArticleClick}
+      onKeyDown={handleArticleKeyDown}
       className={cn(
         // Readest-aligned page insets: 16/20 L-R, compact top; large pb clears TTS/chrome.
         'mx-auto w-full max-w-reading-column px-4 pb-24 pt-6 md:px-5 md:pt-8',

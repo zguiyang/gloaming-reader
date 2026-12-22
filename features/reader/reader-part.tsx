@@ -4,7 +4,7 @@ import type { MouseEvent, ReactNode, Ref, UIEvent } from 'react';
 import { useRef } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { type BilingualTranslationData, ReadingPartView } from '@/features/content';
+import { type BilingualTranslationData, type InlineGlossSpec, ReadingPartView } from '@/features/content';
 import type { ReaderFontSize } from '@/features/reader/reader-model';
 import { isReaderCenterTapZone } from '@/features/reader/reader-content-tap-zone';
 import { type ReaderTextSelectionPayload, useReaderTextSelection } from '@/features/reader/use-reader-text-selection';
@@ -20,6 +20,8 @@ type ReaderPartProps = {
   bilingualData?: BilingualTranslationData | null;
   focusedSentenceIndex?: number | null;
   onSentenceClick?: (index: number) => void;
+  inlineGlosses?: readonly InlineGlossSpec[];
+  onInlineGlossClick?: (key: string, element: HTMLElement) => void;
   /** Scroll container — parent queries `.reading-body` for listen highlight. */
   contentRef?: Ref<HTMLDivElement | null>;
   onSelectText: (payload: ReaderTextSelectionPayload) => void;
@@ -51,6 +53,8 @@ export function ReaderPart({
   bilingualData,
   focusedSentenceIndex,
   onSentenceClick,
+  inlineGlosses,
+  onInlineGlossClick,
   contentRef,
   onSelectText,
   onClearSelection,
@@ -116,6 +120,8 @@ export function ReaderPart({
         bilingualData={bilingualData}
         focusedSentenceIndex={focusedSentenceIndex}
         onSentenceClick={onSentenceClick}
+        inlineGlosses={inlineGlosses}
+        onInlineGlossClick={onInlineGlossClick}
         onBilingualRetry={onBilingualRetry}
         suppressNativeSelectionChrome
         footer={footer}

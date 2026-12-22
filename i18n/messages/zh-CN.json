@@ -1361,7 +1361,10 @@
         "close": "关闭",
         "askAiDeepDive": "问 AI 深入讲解",
         "noAudio": "暂无该发音音频",
-        "audioPlayFailed": "音频播放失败，请重试"
+        "audioPlayFailed": "音频播放失败，请重试",
+        "inlineGlossLoading": "正在查询释义",
+        "inlineGlossNotFound": "未找到释义",
+        "inlineGlossError": "查词失败"
       },
       "assist": {
         "inlineAria": "AI 短答",
