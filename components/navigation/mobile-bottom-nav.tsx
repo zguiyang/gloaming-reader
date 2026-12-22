@@ -22,7 +22,7 @@ const TAB_ICONS: Record<PrimaryNavId, ReactNode> = {
 };
 
 /**
- * Learner mobile bottom tabs. AppShell only — never on Reader / Admin / Landing.
+ * Learner mobile bottom tabs. AppShell only — never on Reader / Admin / Auth / pricing.
  */
 export function MobileBottomNav() {
   const pathname = usePathname() ?? '/';

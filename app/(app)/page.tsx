@@ -19,6 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function LibraryRoute() {
+export default function LibraryHomeRoute() {
   return <LibraryPage />;
 }

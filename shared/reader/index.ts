@@ -45,3 +45,12 @@ export {
   readingStateStatusSchema,
   updateReadingStateBodySchema,
 } from './reader.ts';
+export type { HardWordItem, HardWordsQuery, HardWordsRange, HardWordsResult } from './hard-words.ts';
+export {
+  HARD_WORDS_DEFAULT_RANK_THRESHOLD,
+  HARD_WORDS_MAX_RANGE_SPAN,
+  hardWordItemSchema,
+  hardWordsQuerySchema,
+  hardWordsRangeSchema,
+  hardWordsResultSchema,
+} from './hard-words.ts';

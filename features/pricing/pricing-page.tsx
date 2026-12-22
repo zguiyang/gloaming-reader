@@ -18,6 +18,7 @@ import {
   type PlanQuotas,
 } from '@/shared/billing';
 
+import { SiteFooter } from '@/components/navigation/site-footer';
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from '@/components/ui/accordion';
 import {
   AlertDialog,
@@ -30,10 +31,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { AUTH_ADMIN_ROLE } from '@/constants';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useAuthDialog } from '@/features/auth';
-import { LandingPrimaryCta } from '@/features/landing/landing-auth';
-import { LandingFooter } from '@/features/landing/landing-close';
+import { PricingFreePlanCta } from '@/features/pricing/pricing-free-plan-cta';
 import {
   cancelSubscription,
   pricingQueryKey,
@@ -132,14 +133,16 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [isCancelOpen, setIsCancelOpen] = useState(false);
 
-  const subscriptionQuery = useBillingSubscriptionQuery(Boolean(user));
+  const subscriptionQuery = useBillingSubscriptionQuery(Boolean(user), user?.id);
 
   const billingState = subscriptionQuery.data ?? null;
   const currentPlan: EntitlementPlanId | null = user
     ? (billingState?.plan ?? (subscriptionQuery.isPending ? null : 'free'))
     : null;
+  const isAdmin = user?.role === AUTH_ADMIN_ROLE;
+  const isUnlimitedPlan = currentPlan === 'unlimited' && isAdmin;
   // The unlimited tier is internal; cards behave as if no sellable plan is selected.
-  const cardPlan = currentPlan === 'unlimited' ? null : currentPlan;
+  const cardPlan: BillingPlanId | null = currentPlan === 'unlimited' ? null : currentPlan;
   const currentCycle = billingState?.cycle ?? null;
   const isCanceling = billingState?.cancelAtPeriodEnd || billingState?.status === 'canceled';
   const periodEndLabel = billingState?.periodEnd ? formatPeriodEnd(billingState.periodEnd, locale) : null;
@@ -154,7 +157,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
   const { mutate: startCheckout } = subscribeMutation;
 
   useEffect(() => {
-    if (!user) {
+    if (!user || subscriptionQuery.isPending || isUnlimitedPlan) {
       return;
     }
     const pending = takePendingCheckout();
@@ -164,12 +167,14 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resuming a persisted checkout after sign-in is a one-time sync from sessionStorage.
     setCycle(pending.cycle);
     startCheckout({ plan: pending.plan, cycle: pending.cycle });
-  }, [user, startCheckout]);
+  }, [user, subscriptionQuery.isPending, isUnlimitedPlan, startCheckout]);
 
   const cancelMutation = useMutation({
     mutationFn: cancelSubscription,
     onSuccess: (state) => {
-      queryClient.setQueryData(pricingQueryKey.subscription, state);
+      if (user?.id) {
+        queryClient.setQueryData(pricingQueryKey.subscription(user.id), state);
+      }
       toast.success(t(locale, 'pricing.cancelingDone'));
       setIsCancelOpen(false);
     },
@@ -184,6 +189,9 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
   }
 
   function openCheckout(plan: PaidPlanId) {
+    if (isUnlimitedPlan) {
+      return;
+    }
     if (!user) {
       rememberPendingCheckout(plan, cycle);
       openLogin();
@@ -193,12 +201,24 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
     startCheckout({ plan, cycle });
   }
 
+  function renderUnlimitedPlanCta() {
+    return (
+      <Button type="button" disabled className="h-12 w-full rounded-xl">
+        {t(locale, 'pricing.unlimitedCta')}
+      </Button>
+    );
+  }
+
   function renderCardCta(plan: BillingPlanId) {
+    if (isUnlimitedPlan) {
+      return renderUnlimitedPlanCta();
+    }
+
     const isFree = plan === 'free';
     const action = getCardAction(plan, cycle, cardPlan, currentCycle);
 
     if (isFree && (!user || cardPlan === null)) {
-      return <LandingPrimaryCta className="w-full justify-center" />;
+      return <PricingFreePlanCta className="w-full justify-center" />;
     }
     if (action === 'current') {
       return (
@@ -326,11 +346,17 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
           ) : null}
 
           <div className="mt-10 flex flex-col items-center gap-3">
-            <div className="inline-flex rounded-full border border-border bg-card p-1">
+            <div
+              className={cn(
+                'inline-flex rounded-full border border-border bg-card p-1',
+                isUnlimitedPlan && 'pointer-events-none opacity-60',
+              )}
+            >
               {CYCLES.map((option) => (
                 <button
                   key={option}
                   type="button"
+                  disabled={isUnlimitedPlan}
                   aria-pressed={cycle === option}
                   className={cn(
                     'rounded-full px-5 py-2 text-sm font-medium transition-colors',
@@ -462,7 +488,7 @@ export function PricingPage({ quotas }: { quotas: Record<BillingPlanId, PlanQuot
           </section>
         </section>
       </main>
-      <LandingFooter billingEnabled />
+      <SiteFooter billingEnabled />
 
       <AlertDialog open={isCancelOpen} onOpenChange={setIsCancelOpen}>
         <AlertDialogContent>

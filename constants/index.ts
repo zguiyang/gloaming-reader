@@ -5,7 +5,9 @@ export const AUTH_ROUTES = {
   resetPassword: '/reset-password',
   verifyEmail: '/verify-email',
   socialAuthError: '/auth-error',
-  library: '/library',
+  /** Library home (canonical). */
+  library: '/',
+  libraryTags: '/tags',
   /** ReadingWork detail; Catalog and Personal works share this page. */
   workDetail: (id: string) => `/works/${id}` as const,
   history: '/reading-history',

@@ -1,13 +1,21 @@
 'use client';
 
 import type { MouseEvent, ReactNode, Ref, UIEvent } from 'react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+
+import type { HardWordItem } from '@/shared/reader';
+
+import { applyHardWordHighlights } from '@/features/reader/hard-words/reader-hard-words-highlight';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { type BilingualTranslationData, ReadingPartView } from '@/features/content';
+import { type BilingualTranslationData, type InlineGlossSpec, ReadingPartView } from '@/features/content';
 import type { ReaderFontSize } from '@/features/reader/reader-model';
 import { isReaderCenterTapZone } from '@/features/reader/reader-content-tap-zone';
-import { type ReaderTextSelectionPayload, useReaderTextSelection } from '@/features/reader/use-reader-text-selection';
+import {
+  type ReaderTextSelectionPayload,
+  type ReaderWordTapPayload,
+  useReaderTextSelection,
+} from '@/features/reader/use-reader-text-selection';
 import { cn } from '@/lib/utils';
 
 type ReaderPartProps = {
@@ -20,10 +28,16 @@ type ReaderPartProps = {
   bilingualData?: BilingualTranslationData | null;
   focusedSentenceIndex?: number | null;
   onSentenceClick?: (index: number) => void;
+  inlineGlosses?: readonly InlineGlossSpec[];
+  onInlineGlossClick?: (key: string, element: HTMLElement) => void;
+  hardWordItems?: readonly HardWordItem[];
   /** Scroll container — parent queries `.reading-body` for listen highlight. */
   contentRef?: Ref<HTMLDivElement | null>;
   onSelectText: (payload: ReaderTextSelectionPayload) => void;
   onClearSelection: () => void;
+  onTapWord?: (payload: ReaderWordTapPayload) => void;
+  onDismissCard?: () => void;
+  isCardOpen?: () => boolean;
   onCenterTap: () => void;
   /** Handles relative EPUB links; the reader maps them to parts. */
   onContentLink?: (href: string) => void;
@@ -51,9 +65,15 @@ export function ReaderPart({
   bilingualData,
   focusedSentenceIndex,
   onSentenceClick,
+  inlineGlosses,
+  onInlineGlossClick,
+  hardWordItems = [],
   contentRef,
   onSelectText,
   onClearSelection,
+  onTapWord,
+  onDismissCard,
+  isCardOpen,
   onCenterTap,
   onContentLink,
   onScroll,
@@ -61,12 +81,20 @@ export function ReaderPart({
   footer,
 }: ReaderPartProps) {
   const localContentRef = useRef<HTMLDivElement | null>(null);
+  const readingBodyRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    applyHardWordHighlights(readingBodyRef.current, hardWordItems);
+  }, [html, inlineGlosses, hardWordItems]);
 
   useReaderTextSelection({
     contentRef: localContentRef,
     partId,
     onSelectText,
     onClearSelection,
+    onTapWord,
+    onDismissCard,
+    isCardOpen,
   });
 
   function handleContentClick(event: MouseEvent<HTMLElement>) {
@@ -116,6 +144,9 @@ export function ReaderPart({
         bilingualData={bilingualData}
         focusedSentenceIndex={focusedSentenceIndex}
         onSentenceClick={onSentenceClick}
+        inlineGlosses={inlineGlosses}
+        onInlineGlossClick={onInlineGlossClick}
+        readingBodyRef={readingBodyRef}
         onBilingualRetry={onBilingualRetry}
         suppressNativeSelectionChrome
         footer={footer}

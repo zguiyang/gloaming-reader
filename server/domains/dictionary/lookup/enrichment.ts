@@ -10,6 +10,13 @@ import type {
 
 import { invokeAi } from '@/server/domains/ai';
 import { enforceAiDailyQuota } from '@/server/domains/billing/quota';
+import {
+  aiContextOutputSchema,
+  contextCacheKey,
+  contextCacheTtlSeconds,
+  readCachedContext,
+  writeCachedContext,
+} from '@/server/domains/dictionary/lookup/context-cache';
 import { toGenericDictionaryEntry } from '@/server/domains/dictionary/lookup/generic-entry';
 import { resolveAiSpendScope } from '@/server/domains/provider-scope';
 import type { WorkReadActor } from '@/server/domains/works/access';
@@ -32,12 +39,6 @@ const aiMeaningsOutputSchema = z.object({
   ),
 });
 
-/** Request-scoped context translation — the primary AI enrichment for reading. */
-const aiContextOnlyOutputSchema = z.object({
-  contextSentenceZh: z.string().trim().min(1),
-  contextNote: z.string().trim().min(1).optional(),
-});
-
 const MEANINGS_SCHEMA_HINT = `{
   "meanings": [
     { "partOfSpeech": "noun", "definitionsZh": ["简明中文释义"] }
@@ -45,6 +46,7 @@ const MEANINGS_SCHEMA_HINT = `{
 }`;
 
 const CONTEXT_SCHEMA_HINT = `{
+  "glossZh": "该词在此句中的唯一最佳简短中文义项",
   "contextSentenceZh": "上下文句子的自然中文翻译",
   "contextNote": "一两句说明该词在此句中的用法（可选）"
 }`;
@@ -81,7 +83,7 @@ function entryHasChineseGloss(entry: DictionaryEntry): boolean {
 
 function buildRequestContextExample(
   context: LookupContext,
-  extras?: { sentenceZh?: string; note?: string },
+  extras?: { sentenceZh?: string; glossZh?: string; note?: string },
 ): DictionaryContextExample | null {
   const sentence = context.sentence?.trim();
   if (!sentence) {
@@ -90,6 +92,7 @@ function buildRequestContextExample(
   return {
     sentence,
     sentenceZh: extras?.sentenceZh,
+    glossZh: extras?.glossZh,
     note: extras?.note,
     workId: context.workId,
     partId: context.partId,
@@ -254,12 +257,13 @@ export async function enrichFreshEntryWithAi(
   entry: DictionaryEntry,
   actor: WorkReadActor,
   context?: LookupContext,
+  cacheTtlSeconds = contextCacheTtlSeconds(undefined),
 ): Promise<{ generic: DictionaryEntry; response: DictionaryEntry }> {
   const hasContext = Boolean(context?.sentence?.trim());
   const generic = await enrichGenericMeaningsWithAi(entry, actor);
 
   if (hasContext && context) {
-    const response = await attachRequestScopedContext(generic, context, actor);
+    const response = await attachRequestScopedContext(generic, context, actor, cacheTtlSeconds);
     return {
       generic: toGenericDictionaryEntry(generic),
       response,
@@ -270,16 +274,36 @@ export async function enrichFreshEntryWithAi(
   return { generic: normalized, response: normalized };
 }
 
-/** Request-scoped context only — must never be written to shared Redis/DB. */
+/**
+ * Request-scoped context only — the entry that carries it must never be
+ * written to shared Redis/DB. The AI text itself is cached by word and
+ * sentence, so repeat lookups skip the model call.
+ */
 async function attachRequestScopedContext(
   entry: DictionaryEntry,
   context: LookupContext,
   actor: WorkReadActor,
+  cacheTtlSeconds: number,
 ): Promise<DictionaryEntry> {
   const generic = toGenericDictionaryEntry(entry);
   const sentence = context.sentence?.trim();
   if (!sentence) {
     return generic;
+  }
+
+  // The model call is the expensive half of a lookup and depends only on the
+  // word and the sentence, so a hit reuses what any reader already paid for.
+  const cacheKey = contextCacheKey(entry.word, sentence);
+  const cached = await readCachedContext(cacheKey);
+  if (cached) {
+    return withRequestContextExample(
+      generic,
+      buildRequestContextExample(context, {
+        sentenceZh: cached.contextSentenceZh,
+        glossZh: cached.glossZh,
+        note: cached.contextNote,
+      }),
+    );
   }
 
   try {
@@ -304,6 +328,7 @@ async function attachRequestScopedContext(
       `"${sentence}"`,
       ``,
       `Translate the full context sentence into natural Chinese (contextSentenceZh).`,
+      `Give exactly ONE short Chinese gloss (glossZh) for "${entry.word}" as used in this sentence: pick the single dictionary sense that fits this context best and render it as a short Chinese meaning (no part of speech, no explanation, no parentheses, no semicolons, no multiple senses, no surrounding quotes).`,
       `Optionally add a brief (1-2 sentences) reading note (contextNote) on how "${entry.word}" works in this sentence.`,
       `If the note includes English words or a mini-example, use plain everyday English—not rare or academic wording.`,
     ];
@@ -311,15 +336,18 @@ async function attachRequestScopedContext(
     const parsed = await invokeDictionaryJson({
       actor,
       source: 'dictionary:context',
-      schema: aiContextOnlyOutputSchema,
+      schema: aiContextOutputSchema,
       schemaHint: CONTEXT_SCHEMA_HINT,
       messages: [{ role: 'user', content: promptLines.join('\n') }],
     });
+
+    await writeCachedContext(cacheKey, parsed, cacheTtlSeconds);
 
     return withRequestContextExample(
       generic,
       buildRequestContextExample(context, {
         sentenceZh: parsed.contextSentenceZh,
+        glossZh: parsed.glossZh,
         note: parsed.contextNote,
       }),
     );
@@ -362,7 +390,7 @@ export async function attachContextForResponse(
   };
 
   if (config.enableAiEnrichment) {
-    return attachRequestScopedContext(entry, context, actor);
+    return attachRequestScopedContext(entry, context, actor, contextCacheTtlSeconds(config.cacheTtlDays));
   }
 
   return withRequestContextExample(entry, buildRequestContextExample(context));

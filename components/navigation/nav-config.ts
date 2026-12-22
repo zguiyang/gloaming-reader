@@ -85,5 +85,8 @@ export function getPrimaryNavLink(id: PrimaryNavId, locale: Locale = DEFAULT_LOC
 }
 
 export function matchesNavPath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === AUTH_ROUTES.library && pathname === '/library') {
+    return true;
+  }
+  return pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
 }

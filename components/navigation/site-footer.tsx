@@ -4,34 +4,7 @@ import Link from 'next/link';
 
 import { t } from '@/i18n';
 
-import { LandingPrimaryCta } from '@/features/landing/landing-auth';
-import { LandingReveal } from '@/features/landing/landing-motion';
 import { useLocale } from '@/lib/locale-context';
-
-export function LandingCta() {
-  const { locale } = useLocale();
-
-  return (
-    <section className="py-24 md:py-32" id="cta">
-      <div className="mx-auto max-w-[1200px] px-6 text-center">
-        <LandingReveal className="mx-auto max-w-xl">
-          <h2 className="font-heading text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
-            {t(locale, 'landing.invite.titleLine1')}
-            <br />
-            {t(locale, 'landing.invite.titleLine2')}
-          </h2>
-          <p className="mt-5 mb-9 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {t(locale, 'landing.invite.body')}
-          </p>
-          <div className="flex justify-center">
-            <LandingPrimaryCta size="lg" className="w-full sm:w-auto" />
-          </div>
-          <p className="mt-5 font-sans text-xs text-muted-foreground">{t(locale, 'landing.invite.footnote')}</p>
-        </LandingReveal>
-      </div>
-    </section>
-  );
-}
 
 const SUPPORT_EMAIL = 'zhaoguiyang18@outlook.com';
 
@@ -43,7 +16,8 @@ const LEGAL_LINKS = [
   { href: '/refund', key: 'landing.footer.refund' },
 ] as const;
 
-export function LandingFooter({ billingEnabled = false }: { billingEnabled?: boolean }) {
+/** Billing/legal footer for pricing and other standalone pages outside AppShell. */
+export function SiteFooter({ billingEnabled = false }: { billingEnabled?: boolean }) {
   const { locale } = useLocale();
   const year = new Date().getFullYear();
   const brand = t(locale, 'common.appName');

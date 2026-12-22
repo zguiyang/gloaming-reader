@@ -21,6 +21,7 @@ import {
   persistGenericDictionaryEntry,
   toGenericDictionaryEntry,
 } from '@/server/domains/dictionary/lookup/generic-entry';
+import { dictionaryLemma } from '@/server/domains/dictionary/lookup/lemma';
 import { isTransientDictionaryProviderFailure } from '@/server/domains/dictionary/providers/errors';
 import { getDictionaryProvider, youdaoDictionaryProvider } from '@/server/domains/dictionary/providers/registry';
 import type { RawProviderResult } from '@/server/domains/dictionary/providers/types';
@@ -65,6 +66,22 @@ async function resolveLookupWorkContext(
 }
 
 export async function lookupWord(options: LookupWordOptions): Promise<DictionaryEntry | null> {
+  const entry = await lookupWordOnce(options);
+  if (entry) {
+    return entry;
+  }
+
+  // An inflected surface form ("banks", "ran") often misses in the provider.
+  // Retry once with its lemma so the reader still gets a sense for the word it
+  // saw; one hop only, so no lemma chain can loop.
+  const lemma = dictionaryLemma(options.word);
+  if (!lemma) {
+    return null;
+  }
+  return lookupWordOnce({ ...options, word: lemma });
+}
+
+async function lookupWordOnce(options: LookupWordOptions): Promise<DictionaryEntry | null> {
   const cleanWord = options.word.trim().toLowerCase();
   if (!cleanWord) {
     return null;
@@ -203,7 +220,7 @@ export async function lookupWord(options: LookupWordOptions): Promise<Dictionary
   // L4: AI Enrichment (if enabled). Context examples stay on the response only.
   if (config.enableAiEnrichment) {
     if (hasContext) {
-      const enriched = await enrichFreshEntryWithAi(baseGeneric, options.actor, lookupContext);
+      const enriched = await enrichFreshEntryWithAi(baseGeneric, options.actor, lookupContext, cacheTtlSeconds);
       genericToPersist = enriched.generic;
       responseEntry = enriched.response;
     } else {

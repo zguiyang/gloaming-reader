@@ -503,7 +503,8 @@
       "ttsCharactersPerMonth": "{limit} speech characters / month",
       "maxBooks": "{limit} books on the shelf"
     },
-    "unlimitedState": "This account is not limited by plan quotas."
+    "unlimitedState": "This account is not limited by plan quotas.",
+    "unlimitedCta": "No subscription needed"
   },
   "admin": {
     "shell": {
@@ -1292,6 +1293,10 @@
         "aiAssist": "AI assist",
         "listen": "Listen"
       },
+      "hardWords": {
+        "openList": "Hard words in view, {count} total",
+        "sheetTitle": "Hard words in view"
+      },
       "toc": {
         "label": "Contents",
         "collapse": "Close contents",
@@ -1307,9 +1312,6 @@
       "selection": {
         "toolbarAria": "Selection tools",
         "explain": "Explain",
-        "askAi": "Ask AI",
-        "lookup": "Look up",
-        "translateSelection": "Translate selection",
         "copy": "Copy"
       },
       "bilingual": {
@@ -1361,13 +1363,14 @@
         "close": "Close",
         "askAiDeepDive": "Ask AI for more",
         "noAudio": "No pronunciation audio",
-        "audioPlayFailed": "Audio playback failed. Try again."
+        "audioPlayFailed": "Audio playback failed. Try again.",
+        "inlineGlossLoading": "Looking up definition",
+        "inlineGlossNotFound": "No definition",
+        "inlineGlossError": "Lookup failed"
       },
       "assist": {
         "inlineAria": "AI quick answer",
-        "inlineQuestionAria": "Ask about the selected text",
-        "questionPlaceholder": "Ask about the selected text…",
-        "cancel": "Cancel",
+        "followUpPlaceholder": "Ask a follow-up…",
         "send": "Send",
         "retry": "Retry",
         "close": "Close",
@@ -1387,7 +1390,6 @@
         "newConversationAria": "New AI conversation",
         "closePanelAria": "Close AI panel",
         "untitledConversation": "Untitled conversation",
-        "promptTranslate": "Translate: {text}",
         "promptAsk": "Ask: {text}",
         "promptExplain": "Explain: {text}",
         "wordDeepDivePrompt": "Explain the meaning and usage of \"{word}\" in the current context."
@@ -1573,7 +1575,8 @@
         "manualSubscription": "This subscription was granted manually and can't be changed here.",
         "planChangeUnavailable": "Plan changes aren't available for this subscription.",
         "planChangeWindow": "Too close to the renewal date. Try again after the next renewal.",
-        "alreadyOnPlan": "You're already on this plan and billing cycle."
+        "alreadyOnPlan": "You're already on this plan and billing cycle.",
+        "subscriptionNotAllowed": "This account cannot subscribe or change plans here."
       }
     }
   }

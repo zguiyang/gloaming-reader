@@ -160,6 +160,7 @@ export const ERROR_CODES = {
     PLAN_CHANGE_UNAVAILABLE: 'api.errors.billing.planChangeUnavailable',
     PLAN_CHANGE_WINDOW: 'api.errors.billing.planChangeWindow',
     ALREADY_ON_PLAN: 'api.errors.billing.alreadyOnPlan',
+    SUBSCRIPTION_NOT_ALLOWED: 'api.errors.billing.subscriptionNotAllowed',
   },
 } as const;
 

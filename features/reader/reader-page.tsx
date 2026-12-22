@@ -1,14 +1,16 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 
 import { t } from '@/i18n';
 
+import { AUTH_ROUTES } from '@/constants';
 import { useAuthDialog } from '@/features/auth';
 import { bookDetailQueryKey } from '@/features/book-detail/book-detail-query-key';
+import { buildInlineGlossSpecs, type InlineGlossQuerySnapshot, inlineGlossKey } from '@/features/content/inline-gloss';
 import { libraryQueryKey } from '@/features/library/library-api';
 import { ReaderAiDrawer } from '@/features/reader/assist/reader-ai-drawer';
 import { ReaderAiInline } from '@/features/reader/assist/reader-ai-inline';
@@ -16,7 +18,15 @@ import { useReaderAssist } from '@/features/reader/assist/use-reader-assist';
 import { useReaderListenHighlight } from '@/features/reader/audio/reader-audio-highlight';
 import { ReaderTts } from '@/features/reader/audio/reader-tts';
 import { useReaderAudio } from '@/features/reader/audio/use-reader-audio';
-import { useDictionaryLookupQuery } from '@/features/reader/dictionary/reader-dictionary-api';
+import {
+  dictionaryLookupQueryOptions,
+  useDictionaryLookupQuery,
+} from '@/features/reader/dictionary/reader-dictionary-api';
+import { dedupeHardWordsByLemma } from '@/features/reader/hard-words/reader-hard-words-list';
+import { scrollToHardWordItem } from '@/features/reader/hard-words/reader-hard-words-highlight';
+import { ReaderHardWordsDock } from '@/features/reader/hard-words/reader-hard-words-dock';
+import { ReaderHardWordsSheet } from '@/features/reader/hard-words/reader-hard-words-sheet';
+import { useReaderHardWords } from '@/features/reader/hard-words/use-reader-hard-words';
 import { ReaderDictionaryView } from '@/features/reader/dictionary/reader-dictionary-view';
 import {
   formatReaderApiError,
@@ -49,6 +59,7 @@ import type {
   ReaderPlaybackRate,
   ReaderSelection,
   ReaderSelectionRect,
+  ReaderTextAnchor,
   ReaderViewModel,
 } from '@/features/reader/reader-model';
 import {
@@ -75,6 +86,7 @@ import { ReaderSelectionToolbar } from '@/features/reader/reader-selection-toolb
 import { ReaderTocSidebar } from '@/features/reader/reader-toc-sidebar';
 import { ReaderUnavailable } from '@/features/reader/reader-unavailable';
 import { useReaderTranslate } from '@/features/reader/translate/use-reader-translate';
+import type { ReaderWordTapPayload } from '@/features/reader/use-reader-text-selection';
 import { isReadingStateRevisionConflict, saveReadingAnchor } from '@/features/reading-state/reading-state-api';
 import { coverUrlFromAssetId } from '@/lib/asset-url';
 import { authClient } from '@/lib/auth';
@@ -87,6 +99,23 @@ type ReaderPageProps = {
 const FONT_CYCLE: ReaderFontSize[] = ['sm', 'md', 'lg'];
 const READER_CHROME_HINT_TIMEOUT_MS = 10_000;
 
+type ReaderInlineGloss = {
+  key: string;
+  word: string;
+  contextSentence?: string;
+  anchor: ReaderTextAnchor;
+};
+
+type ReaderDictionaryCardState = {
+  word: string;
+  contextSentence?: string;
+  rect?: ReaderSelectionRect;
+  top: number;
+  left: number;
+};
+
+const NO_INLINE_GLOSSES: ReaderInlineGloss[] = [];
+
 /** Keydown targets that own scroll/activation keys instead of the reading column. */
 function isInteractiveScrollTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
@@ -97,6 +126,17 @@ function isInteractiveScrollTarget(target: EventTarget | null): boolean {
       'button, a[href], input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="button"]',
     ) !== null
   );
+}
+
+function rectOf(rect: DOMRect): ReaderSelectionRect {
+  return {
+    top: rect.top,
+    left: rect.left,
+    bottom: rect.bottom,
+    right: rect.right,
+    width: rect.width,
+    height: rect.height,
+  };
 }
 
 /**
@@ -150,15 +190,52 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     getReaderChromeHintServerSnapshot,
   );
   const [isTocOpen, setIsTocOpen] = useState(false);
+  const [hardWordsSheetOpen, setHardWordsSheetOpen] = useState(false);
   const [fontSize, setFontSize] = useState<ReaderFontSize>('md');
   const [selection, setSelection] = useState<ReaderSelection | null>(null);
-  const [dictionaryState, setDictionaryState] = useState<{
-    word: string;
-    contextSentence?: string;
-    rect?: ReaderSelectionRect;
-    top: number;
-    left: number;
+  // Inline glosses accumulate for the current chapter visit and stay put once
+  // shown — closing the card never hides them; only leaving the chapter or a
+  // reload drops them. The card is their transient second hop.
+  const chapterVisitKey = `${workId}:${activePartId ?? ''}`;
+  const [glossesState, setGlossesState] = useState<{ visitKey: string; items: ReaderInlineGloss[] }>({
+    visitKey: '',
+    items: NO_INLINE_GLOSSES,
+  });
+  const glosses = glossesState.visitKey === chapterVisitKey ? glossesState.items : NO_INLINE_GLOSSES;
+  const [dictionaryCardState, setDictionaryCardState] = useState<{
+    visitKey: string;
+    card: ReaderDictionaryCardState;
   } | null>(null);
+  const dictionaryCard =
+    dictionaryCardState && dictionaryCardState.visitKey === chapterVisitKey ? dictionaryCardState.card : null;
+
+  function setGlosses(updater: (prev: ReaderInlineGloss[]) => ReaderInlineGloss[]) {
+    setGlossesState((prev) => ({
+      visitKey: chapterVisitKey,
+      items: updater(prev.visitKey === chapterVisitKey ? prev.items : NO_INLINE_GLOSSES),
+    }));
+  }
+
+  function setDictionaryCard(card: ReaderDictionaryCardState | null) {
+    setDictionaryCardState(card ? { visitKey: chapterVisitKey, card } : null);
+  }
+
+  // Read by the article click handler in the same event that closes the card,
+  // so it must reflect the rendered state without waiting for a re-render.
+  const cardOpenRef = useRef(false);
+  useEffect(() => {
+    cardOpenRef.current = Boolean(dictionaryCard);
+  }, [dictionaryCard]);
+
+  // Leaving a chapter drops its glosses and card for good: the stored items
+  // keep their old visit key, so coming back to that chapter must not bring
+  // them back.
+  const [renderedVisitKey, setRenderedVisitKey] = useState(chapterVisitKey);
+  if (renderedVisitKey !== chapterVisitKey) {
+    setRenderedVisitKey(chapterVisitKey);
+    setGlossesState({ visitKey: chapterVisitKey, items: NO_INLINE_GLOSSES });
+    setDictionaryCardState(null);
+  }
   const [playbackRate, setPlaybackRate] = useState<ReaderPlaybackRate>(DEFAULT_READER_PLAYBACK_RATE);
   const [listeningSentenceIndex, setListeningSentenceIndex] = useState<number | null>(null);
   const [selectedSentenceIndex, setSelectedSentenceIndex] = useState<number | null>(null);
@@ -242,12 +319,33 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     ],
   );
 
+  const glossQueries = useMemo(
+    () =>
+      glosses.map((gloss) =>
+        dictionaryLookupQueryOptions({
+          word: gloss.word,
+          contextSentence: gloss.contextSentence,
+          workId,
+          partId: activePartId ?? undefined,
+        }),
+      ),
+    [glosses, workId, activePartId],
+  );
+  const combineInlineGlosses = useCallback(
+    (results: readonly InlineGlossQuerySnapshot[]) => buildInlineGlossSpecs(glosses, results),
+    [glosses],
+  );
+  const inlineGlosses = useQueries({
+    queries: glossQueries,
+    combine: combineInlineGlosses,
+  });
+
   const dictionaryQuery = useDictionaryLookupQuery({
-    word: dictionaryState?.word ?? null,
-    contextSentence: dictionaryState?.contextSentence,
+    word: dictionaryCard?.word ?? null,
+    contextSentence: dictionaryCard?.contextSentence,
     workId,
     partId: activePartId ?? undefined,
-    enabled: Boolean(dictionaryState?.word),
+    enabled: Boolean(dictionaryCard?.word),
   });
 
   const reader: ReaderViewModel | null =
@@ -259,6 +357,22 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     ttsConfigured: reader?.ttsConfigured ?? false,
   });
   const stopAudio = readerAudio.stop;
+
+  const hardWordsQuery = useReaderHardWords({
+    contentRef,
+    partId: reader?.partId ?? null,
+    contentVersion: reader?.html ?? null,
+    enabled: isAuthenticated && Boolean(reader?.html),
+  });
+
+  const hardWordItems = useMemo(() => {
+    if (hardWordsQuery.data?.disabled) {
+      return [];
+    }
+    return hardWordsQuery.data?.items ?? [];
+  }, [hardWordsQuery.data]);
+
+  const hardWordEntries = useMemo(() => dedupeHardWordsByLemma(hardWordItems), [hardWordItems]);
 
   useReaderListenHighlight({
     contentRef,
@@ -639,11 +753,55 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     [flushAnchorSave, isAuthenticated, locale, openLogin, refetchState, router, mutateReadingState, stopAudio, workId],
   );
 
-  function clearSelectionUi() {
+  function clearSelectionState() {
     setSelection(null);
     setSelectedSentenceIndex(null);
-    setDictionaryState(null);
     window.getSelection()?.removeAllRanges();
+  }
+
+  function clearSelectionUi() {
+    clearSelectionState();
+    setDictionaryCard(null);
+  }
+
+  function openGlossCard(gloss: ReaderInlineGloss, rect: ReaderSelectionRect) {
+    clearSelectionState();
+    setDictionaryCard({
+      word: gloss.word,
+      contextSentence: gloss.contextSentence,
+      rect,
+      top: rect.bottom + 8,
+      left: Math.min(Math.max(16, rect.left + rect.width / 2), window.innerWidth - 16),
+    });
+    assist.closeAiSurface();
+  }
+
+  function handleInlineGlossClick(key: string, element: HTMLElement) {
+    const gloss = glosses.find((item) => item.key === key);
+    if (!gloss) return;
+    openGlossCard(gloss, rectOf(element.getBoundingClientRect()));
+  }
+
+  /** First hop adds the gloss; tapping a word that already has one opens its card. */
+  function handleTapWord(payload: ReaderWordTapPayload) {
+    const key = inlineGlossKey(payload.anchor);
+    const existing = glosses.find((gloss) => gloss.key === key);
+    if (existing) {
+      const glossEl = contentRef.current?.querySelector<HTMLElement>(`[data-inline-gloss-key="${key}"]`);
+      openGlossCard(existing, glossEl ? rectOf(glossEl.getBoundingClientRect()) : payload.rect);
+      return;
+    }
+    setGlosses((prev) => [
+      ...prev,
+      { key, word: payload.word, contextSentence: payload.contextSentence, anchor: payload.anchor },
+    ]);
+    setDictionaryCard(null);
+    clearSelectionState();
+  }
+
+  /** Blank tap closes the card only — glosses stay until the chapter is left. */
+  function handleDismissCard() {
+    setDictionaryCard(null);
   }
 
   const scrollToFragment = useCallback((fragment: string | null) => {
@@ -690,9 +848,9 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     return () => cancelAnimationFrame(frame);
   }, [activePartId, loadedPartId, scrollToFragment]);
 
-  function requestInlineAssist(kind: 'explain' | 'translate') {
+  function requestInlineExplain() {
     if (!selection) return;
-    void assist.runInlineAssist(kind, selection);
+    void assist.runInlineAssist('explain', selection);
   }
 
   function handleCyclePlaybackRate() {
@@ -718,7 +876,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         queryClient.invalidateQueries({ queryKey: libraryQueryKey.all }),
         queryClient.invalidateQueries({ queryKey: bookDetailQueryKey.all }),
       ]);
-      router.push('/library');
+      router.push(AUTH_ROUTES.library);
     } catch (error) {
       if (isReadingStateRevisionConflict(error)) {
         const refreshed = await refetchState();
@@ -728,7 +886,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
             queryClient.invalidateQueries({ queryKey: libraryQueryKey.all }),
             queryClient.invalidateQueries({ queryKey: bookDetailQueryKey.all }),
           ]);
-          router.push('/library');
+          router.push(AUTH_ROUTES.library);
         } else if (recovered) {
           setLocalProgressRatio(recovered.progressRatio);
           const recoveredPartId = recovered.currentPartId ?? activePartId;
@@ -817,6 +975,25 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         onSelectChapter={(partId) => void navigateToPart(partId, 'navigate')}
       />
 
+      <ReaderHardWordsDock
+        count={hardWordEntries.length}
+        tocOpen={isTocOpen}
+        aiDrawerOpen={isDrawerOpen}
+        onOpen={() => setHardWordsSheetOpen(true)}
+      />
+
+      <ReaderHardWordsSheet
+        open={hardWordsSheetOpen}
+        onOpenChange={setHardWordsSheetOpen}
+        entries={hardWordEntries}
+        onSelectEntry={(entry) => {
+          setHardWordsSheetOpen(false);
+          const scrollRoot = contentRef.current;
+          const body = scrollRoot?.querySelector('.reading-body') ?? null;
+          scrollToHardWordItem(scrollRoot, body, entry.anchor);
+        }}
+      />
+
       <ReaderChrome
         visible={readerChrome.visible}
         onPointerEnter={readerChrome.onChromePointerEnter}
@@ -874,11 +1051,14 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         onSentenceClick={(idx) => {
           setTappedSentenceIndex((prev) => (prev === idx ? null : idx));
         }}
+        inlineGlosses={inlineGlosses}
+        onInlineGlossClick={handleInlineGlossClick}
+        hardWordItems={hardWordItems}
         contentRef={contentRef}
         onSelectText={(payload) => {
           setSelection(payload);
           setSelectedSentenceIndex(payload.sentenceIndex ?? null);
-          setDictionaryState(null);
+          setDictionaryCard(null);
           assist.closeAiSurface();
           assist.resetInline();
           readerChrome.hide();
@@ -887,7 +1067,16 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           setSelection(null);
           setSelectedSentenceIndex(null);
         }}
+        onTapWord={handleTapWord}
+        onDismissCard={handleDismissCard}
+        isCardOpen={() => cardOpenRef.current}
         onCenterTap={() => {
+          // A blank tap inside the article already closed an open card; taps
+          // outside the article reach here and must close it too.
+          if (cardOpenRef.current) {
+            handleDismissCard();
+            return;
+          }
           readerChrome.toggleFromReaderContent();
           dismissChromeHint();
           if (selection && assist.aiMode !== 'inline') clearSelectionUi();
@@ -916,30 +1105,11 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
       />
 
       <ReaderSelectionToolbar
-        visible={Boolean(selection) && assist.aiMode === 'closed' && !dictionaryState}
+        visible={Boolean(selection) && assist.aiMode === 'closed' && !dictionaryCard}
         rect={selection?.rect}
         top={selection?.top ?? 0}
         left={selection?.left ?? 0}
-        onExplain={() => requestInlineAssist('explain')}
-        onAskAi={() => {
-          if (selection) assist.openInlineQuestion(selection);
-        }}
-        onLookup={() => {
-          if (!selection) return;
-          const clean = selection.quote.trim().replace(/^[^\w]+|[^\w]+$/g, '');
-          const targetWord = clean || selection.quote.trim();
-          if (!targetWord) return;
-
-          setDictionaryState({
-            word: targetWord,
-            contextSentence: selection.contextSentence,
-            rect: selection.rect,
-            top: selection.top,
-            left: selection.left,
-          });
-          assist.closeAiSurface();
-        }}
-        onTranslate={() => requestInlineAssist('translate')}
+        onExplain={requestInlineExplain}
         onCopy={() => {
           const quote = selection?.quote?.trim();
           if (!quote) return;
@@ -954,30 +1124,31 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
       />
 
       <ReaderDictionaryView
-        open={Boolean(dictionaryState)}
-        word={dictionaryState?.word ?? ''}
+        open={Boolean(dictionaryCard)}
+        word={dictionaryCard?.word ?? ''}
         entry={dictionaryQuery.data}
         isLoading={dictionaryQuery.isPending}
         isError={dictionaryQuery.isError}
-        contextSentence={dictionaryState?.contextSentence}
+        contextSentence={dictionaryCard?.contextSentence}
         onRetry={() => void dictionaryQuery.refetch()}
-        rect={dictionaryState?.rect}
-        top={dictionaryState?.top}
-        left={dictionaryState?.left}
+        rect={dictionaryCard?.rect}
+        top={dictionaryCard?.top}
+        left={dictionaryCard?.left}
         onAskAi={(word, contextSentence) => {
           const currentSelection = selection ?? {
             quote: word,
             paragraphId: `${activePartId}-p1`,
             contextSentence,
-            top: dictionaryState?.top ?? 0,
-            left: dictionaryState?.left ?? 0,
+            rect: dictionaryCard?.rect,
+            top: dictionaryCard?.top ?? 0,
+            left: dictionaryCard?.left ?? 0,
           };
-          setDictionaryState(null);
+          setDictionaryCard(null);
           void assist.runInlineAssist('ask', currentSelection, formatDictionaryWordDeepDivePrompt(word, locale));
         }}
         onClose={() => {
-          setDictionaryState(null);
-          clearSelectionUi();
+          setDictionaryCard(null);
+          clearSelectionState();
         }}
       />
 
@@ -986,7 +1157,6 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         quote={assist.inlineSession?.quote ?? ''}
         answer={assist.inlineSession?.answer ?? ''}
         streaming={assist.isInlineStreaming}
-        mode={assist.inlineSession?.mode ?? 'answer'}
         canOpenDrawer={Boolean(assist.inlineSession?.conversationId)}
         error={assist.error}
         rect={assist.inlineSession?.rect}

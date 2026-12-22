@@ -40,7 +40,6 @@ export type ReaderInlineSession = {
   question?: string;
   answer: string;
   conversationId?: string;
-  mode: 'answer' | 'question';
 };
 
 type OpenLogin = (input: { reason: 'ai' }) => void;
@@ -62,7 +61,6 @@ type AssistRequestInput = {
 };
 
 function actionIdForKind(kind: InlineAssistKind): AssistAskBody['actionId'] {
-  if (kind === 'translate') return 'meaning';
   if (kind === 'ask') return 'qa';
   return 'explain';
 }
@@ -98,7 +96,7 @@ export function buildAssistRequestBody(input: AssistRequestInput): AssistAskBody
   return body;
 }
 
-export function buildInlineAssistRequestBody(input: Omit<AssistRequestInput, 'conversationId'>): AssistAskBody {
+export function buildInlineAssistRequestBody(input: AssistRequestInput): AssistAskBody {
   return buildAssistRequestBody(input);
 }
 
@@ -193,22 +191,6 @@ export function useReaderAssist({ workId, partId, isAuthenticated, openLogin }: 
     setAiMode('drawer');
   }
 
-  function openInlineQuestion(selection: ReaderSelection) {
-    setError(null);
-    setInlineSession({
-      kind: 'ask',
-      quote: selection.quote,
-      paragraphId: selection.paragraphId,
-      contextSentence: selection.contextSentence,
-      rect: selection.rect,
-      top: selection.top,
-      left: selection.left,
-      answer: '',
-      mode: 'question',
-    });
-    setAiMode('inline');
-  }
-
   function selectionFromInlineSession(session: ReaderInlineSession): ReaderSelection {
     return {
       quote: session.quote,
@@ -221,8 +203,18 @@ export function useReaderAssist({ workId, partId, isAuthenticated, openLogin }: 
   }
 
   async function runInlineAssist(kind: Exclude<InlineAssistKind, 'ask'>, selection: ReaderSelection): Promise<void>;
-  async function runInlineAssist(kind: 'ask', selection: ReaderSelection, question: string): Promise<void>;
-  async function runInlineAssist(kind: InlineAssistKind, selection: ReaderSelection, question?: string): Promise<void> {
+  async function runInlineAssist(
+    kind: 'ask',
+    selection: ReaderSelection,
+    question: string,
+    conversationId?: string,
+  ): Promise<void>;
+  async function runInlineAssist(
+    kind: InlineAssistKind,
+    selection: ReaderSelection,
+    question?: string,
+    conversationId?: string,
+  ): Promise<void> {
     if (!partId) return;
 
     inlineAbortRef.current?.abort();
@@ -243,7 +235,7 @@ export function useReaderAssist({ workId, partId, isAuthenticated, openLogin }: 
       left: selection.left,
       question,
       answer: '',
-      mode: 'answer',
+      conversationId,
     });
 
     try {
@@ -254,6 +246,7 @@ export function useReaderAssist({ workId, partId, isAuthenticated, openLogin }: 
           kind,
           selection: selection.quote,
           question,
+          conversationId,
         }),
         {
           signal: controller.signal,
@@ -309,9 +302,10 @@ export function useReaderAssist({ workId, partId, isAuthenticated, openLogin }: 
     }
   }
 
+  /** Follow-up on the current inline answer; keeps the conversation going. */
   function submitInlineQuestion(question: string) {
     if (!inlineSession) return;
-    void runInlineAssist('ask', selectionFromInlineSession(inlineSession), question);
+    void runInlineAssist('ask', selectionFromInlineSession(inlineSession), question, inlineSession.conversationId);
   }
 
   function retryInlineAssist() {
@@ -433,7 +427,6 @@ export function useReaderAssist({ workId, partId, isAuthenticated, openLogin }: 
     inlineSession,
     resetInline,
     isInlineStreaming,
-    openInlineQuestion,
     runInlineAssist,
     submitInlineQuestion,
     retryInlineAssist,

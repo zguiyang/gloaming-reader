@@ -503,7 +503,8 @@
       "ttsCharactersPerMonth": "语音合成 {limit} 字符/月",
       "maxBooks": "书架 {limit} 本"
     },
-    "unlimitedState": "当前账户不受套餐限制。"
+    "unlimitedState": "当前账户不受套餐限制。",
+    "unlimitedCta": "无需订阅"
   },
   "admin": {
     "shell": {
@@ -1292,6 +1293,10 @@
         "aiAssist": "AI 辅助",
         "listen": "朗读"
       },
+      "hardWords": {
+        "openList": "本节难词列表，共 {count} 个",
+        "sheetTitle": "本节难词"
+      },
       "toc": {
         "label": "目录",
         "collapse": "收起目录",
@@ -1307,9 +1312,6 @@
       "selection": {
         "toolbarAria": "划词工具",
         "explain": "解释",
-        "askAi": "问 AI",
-        "lookup": "查词",
-        "translateSelection": "翻译选中内容",
         "copy": "复制"
       },
       "bilingual": {
@@ -1361,13 +1363,14 @@
         "close": "关闭",
         "askAiDeepDive": "问 AI 深入讲解",
         "noAudio": "暂无该发音音频",
-        "audioPlayFailed": "音频播放失败，请重试"
+        "audioPlayFailed": "音频播放失败，请重试",
+        "inlineGlossLoading": "正在查询释义",
+        "inlineGlossNotFound": "未找到释义",
+        "inlineGlossError": "查词失败"
       },
       "assist": {
         "inlineAria": "AI 短答",
-        "inlineQuestionAria": "针对选中内容提问",
-        "questionPlaceholder": "针对选中内容提问…",
-        "cancel": "取消",
+        "followUpPlaceholder": "继续追问…",
         "send": "发送",
         "retry": "重试",
         "close": "关闭",
@@ -1387,7 +1390,6 @@
         "newConversationAria": "新建 AI 对话",
         "closePanelAria": "关闭 AI 面板",
         "untitledConversation": "未命名对话",
-        "promptTranslate": "翻译：{text}",
         "promptAsk": "询问：{text}",
         "promptExplain": "解释：{text}",
         "wordDeepDivePrompt": "请结合当前语境深入讲解单词「{word}」的含义与用法。"
@@ -1576,7 +1578,8 @@
         "manualSubscription": "该订阅由人工开通，无法在此变更",
         "planChangeUnavailable": "当前订阅不支持变更套餐",
         "planChangeWindow": "距离续费时间太近，请在下次续费后再试",
-        "alreadyOnPlan": "你已在使用该套餐和计费周期"
+        "alreadyOnPlan": "你已在使用该套餐和计费周期",
+        "subscriptionNotAllowed": "当前账户无法在此订阅或变更套餐"
       }
     }
   }

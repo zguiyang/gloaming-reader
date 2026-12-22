@@ -7,6 +7,7 @@ import { t, type Locale } from '@/i18n';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBillingSubscriptionQuery } from '@/features/pricing/pricing-api';
+import { authClient } from '@/lib/auth';
 import { useLocale } from '@/lib/locale-context';
 
 function formatDate(value: string | Date, locale: Locale): string {
@@ -20,7 +21,9 @@ function formatDate(value: string | Date, locale: Locale): string {
 export function AccountSubscription() {
   const router = useRouter();
   const { locale } = useLocale();
-  const subscriptionQuery = useBillingSubscriptionQuery(true);
+  const { data: sessionData } = authClient.useSession();
+  const userId = sessionData?.user?.id;
+  const subscriptionQuery = useBillingSubscriptionQuery(Boolean(userId), userId);
 
   if (subscriptionQuery.isPending) {
     return <Skeleton className="h-11 w-full max-w-xs rounded bg-surface-container-high" />;

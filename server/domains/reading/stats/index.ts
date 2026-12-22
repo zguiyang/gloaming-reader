@@ -4,6 +4,7 @@ export {
   computePartReadingStats,
   computeWorkReadingStats,
   countRunningWords,
+  lemmaRankForLemma,
   resetReadingStatsCacheForTests,
   suggestedVocabSizeFromTokens,
 } from '@/server/domains/reading/stats/service';

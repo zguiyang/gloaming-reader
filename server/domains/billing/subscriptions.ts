@@ -24,6 +24,7 @@ import { createLogger } from '@/server/infra/logging/logger';
 import { HTTP_STATUS } from '@/server/shared/constants';
 import { AppError, NotFoundError } from '@/server/shared/errors/app-error';
 import { ERROR_CODES } from '@/server/shared/errors/codes';
+import { assertSelfServeBillingAllowed } from './guard.ts';
 import { inferBillingCycle } from './cycle.ts';
 import { getEntitlements, invalidateEntitlements } from './entitlements.ts';
 import { resolveWaffoProductId } from './waffo/discover.ts';
@@ -274,6 +275,7 @@ export async function startSubscriptionCheckout(
   userId: string,
   input: { plan: PaidPlanId; cycle: BillingCycle; email: string; locale: Locale },
 ): Promise<BillingCheckoutResult> {
+  await assertSelfServeBillingAllowed(userId);
   return startWaffoCheckout(userId, input);
 }
 
@@ -310,6 +312,7 @@ async function cancelWaffoSubscription(
 
 /** User-initiated cancel: paid perks remain until the current period ends. */
 export async function cancelUserSubscription(userId: string): Promise<BillingSubscriptionState> {
+  await assertSelfServeBillingAllowed(userId);
   const row = await findSubscriptionRow(userId);
   if (!row) {
     throw new NotFoundError(ERROR_CODES.BILLING.SUBSCRIPTION_NOT_FOUND);
@@ -330,6 +333,7 @@ export async function cancelUserSubscription(userId: string): Promise<BillingSub
 
 /** Hosted customer portal link; the URL is a bearer credential and must not be stored or logged. */
 export async function createBillingPortalUrl(userId: string): Promise<string> {
+  await assertSelfServeBillingAllowed(userId);
   const row = await findSubscriptionRow(userId);
   if (row?.provider !== 'waffo') {
     throw new AppError(HTTP_STATUS.CONFLICT, ERROR_CODES.BILLING.PORTAL_UNAVAILABLE);

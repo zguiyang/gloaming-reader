@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     '.agents/**',
     'node_modules/**',
     'ecosystem.config.cjs',
+    // Gitignored local marketing assets and their demo scripts.
+    'marketing/**',
   ]),
   {
     rules: {
