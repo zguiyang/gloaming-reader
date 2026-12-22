@@ -16,8 +16,6 @@ type ReaderSelectionToolbarProps = {
   top?: number;
   left?: number;
   onExplain: () => void;
-  onAskAi: () => void;
-  onLookup: () => void;
   onTranslate: () => void;
   /** Offered because native copy is suppressed inside the reading body on touch. */
   onCopy: () => void;
@@ -30,8 +28,6 @@ export function ReaderSelectionToolbar({
   top,
   left,
   onExplain,
-  onAskAi,
-  onLookup,
   onTranslate,
   onCopy,
   onClose,
@@ -104,17 +100,11 @@ export function ReaderSelectionToolbar({
           'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
         )}
       >
-        <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onExplain}>
-          {t(locale, 'content.reader.selection.explain')}
-        </Button>
-        <Button type="button" size="sm" className="h-8 rounded-lg px-2.5 text-xs hover:bg-brand-deep" onClick={onAskAi}>
-          {t(locale, 'content.reader.selection.askAi')}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onLookup}>
-          {t(locale, 'content.reader.selection.lookup')}
-        </Button>
         <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onTranslate}>
           {t(locale, 'content.reader.selection.translateSelection')}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onExplain}>
+          {t(locale, 'content.reader.selection.explain')}
         </Button>
         <Button type="button" variant="ghost" size="sm" className="h-8 rounded-lg px-2.5 text-xs" onClick={onCopy}>
           {t(locale, 'content.reader.selection.copy')}

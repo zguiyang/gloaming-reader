@@ -1307,8 +1307,6 @@
       "selection": {
         "toolbarAria": "Selection tools",
         "explain": "Explain",
-        "askAi": "Ask AI",
-        "lookup": "Look up",
         "translateSelection": "Translate selection",
         "copy": "Copy"
       },
@@ -1368,9 +1366,7 @@
       },
       "assist": {
         "inlineAria": "AI quick answer",
-        "inlineQuestionAria": "Ask about the selected text",
-        "questionPlaceholder": "Ask about the selected text…",
-        "cancel": "Cancel",
+        "followUpPlaceholder": "Ask a follow-up…",
         "send": "Send",
         "retry": "Retry",
         "close": "Close",

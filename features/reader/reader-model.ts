@@ -70,8 +70,6 @@ export type ReaderSelection = {
   quote: string;
   paragraphId: string;
   contextSentence?: string;
-  /** English-text char range in the paragraph where a lookup should insert its inline gloss. */
-  anchor?: ReaderTextAnchor;
   rect?: ReaderSelectionRect;
   top: number;
   left: number;

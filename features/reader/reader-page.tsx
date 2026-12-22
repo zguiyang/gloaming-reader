@@ -1067,51 +1067,6 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         top={selection?.top ?? 0}
         left={selection?.left ?? 0}
         onExplain={() => requestInlineAssist('explain')}
-        onAskAi={() => {
-          if (selection) assist.openInlineQuestion(selection);
-        }}
-        onLookup={() => {
-          if (!selection) return;
-          const clean = selection.quote.trim().replace(/^[^\w]+|[^\w]+$/g, '');
-          const targetWord = clean || selection.quote.trim();
-          if (!targetWord) return;
-
-          const anchor = selection.anchor;
-          if (anchor) {
-            const key = inlineGlossKey(anchor);
-            setGlosses((prev) => {
-              const existing = prev.find((gloss) => gloss.key === key);
-              if (existing) {
-                return prev.map((gloss) =>
-                  gloss.key === key
-                    ? { ...gloss, word: targetWord, contextSentence: selection.contextSentence }
-                    : gloss,
-                );
-              }
-              return [
-                ...prev,
-                {
-                  key,
-                  word: targetWord,
-                  contextSentence: selection.contextSentence,
-                  anchor,
-                },
-              ];
-            });
-            setDictionaryCard(null);
-            clearSelectionState();
-          } else {
-            setDictionaryCard({
-              word: targetWord,
-              contextSentence: selection.contextSentence,
-              rect: selection.rect,
-              top: selection.top,
-              left: selection.left,
-            });
-            clearSelectionState();
-          }
-          assist.closeAiSurface();
-        }}
         onTranslate={() => requestInlineAssist('translate')}
         onCopy={() => {
           const quote = selection?.quote?.trim();
@@ -1160,7 +1115,6 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         quote={assist.inlineSession?.quote ?? ''}
         answer={assist.inlineSession?.answer ?? ''}
         streaming={assist.isInlineStreaming}
-        mode={assist.inlineSession?.mode ?? 'answer'}
         canOpenDrawer={Boolean(assist.inlineSession?.conversationId)}
         error={assist.error}
         rect={assist.inlineSession?.rect}
