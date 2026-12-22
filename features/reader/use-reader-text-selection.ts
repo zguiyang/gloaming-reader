@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 
 import { englishOffsetAtBoundary, englishTextOf } from '@/features/content/inline-gloss';
 import type { ReaderSelectionRect, ReaderTextAnchor } from '@/features/reader/reader-model';
+import { resolveTappedWord, type TappedWord } from '@/features/reader/reader-word-tap';
 
 export type ReaderTextSelectionPayload = {
   quote: string;
@@ -16,13 +17,31 @@ export type ReaderTextSelectionPayload = {
   left: number;
 };
 
+/** First hop of the inline gloss flow: a clean tap that resolved to a word. */
+export type ReaderWordTapPayload = {
+  word: string;
+  paragraphId: string;
+  contextSentence?: string;
+  anchor: ReaderTextAnchor;
+  rect: ReaderSelectionRect;
+};
+
 type UseReaderTextSelectionArgs = {
   /** Scroll/content root that contains the reading `article`. */
   contentRef: RefObject<HTMLElement | null>;
   partId: string;
   onSelectText: (payload: ReaderTextSelectionPayload) => void;
   onClearSelection: () => void;
+  /** A clean tap on an English word — look it up inline. */
+  onTapWord?: (payload: ReaderWordTapPayload) => void;
+  /** A tap on blank reading space while a gloss or card is open — dismiss them. */
+  onTapBlank?: () => void;
+  /** Whether a gloss or dictionary card is open; blank taps only consume then. */
+  isGlossOpen?: () => boolean;
 };
+
+/** Pointer travel that turns a tap into a drag; such clicks own no tap action. */
+const TAP_MOVE_SLOP_PX = 10;
 
 /** Extract the full sentence surrounding the selected quote from paragraph text. */
 function extractContextSentence(paragraphText: string, quote: string): string {
@@ -49,6 +68,32 @@ function isReaderUiTarget(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('[data-reader-ui]'));
 }
 
+/** Word tap → anchor payload, or null when the tap cannot be anchored. */
+function wordTapPayload(tapped: TappedWord, partId: string): ReaderWordTapPayload | null {
+  const dataP = tapped.paragraphEl.getAttribute('data-p');
+  const paragraphIndex = dataP !== null && dataP.trim() !== '' ? Number(dataP) : Number.NaN;
+  if (!Number.isFinite(paragraphIndex)) return null;
+
+  const start = englishOffsetAtBoundary(tapped.paragraphEl, tapped.textNode, tapped.start);
+  const end = englishOffsetAtBoundary(tapped.paragraphEl, tapped.textNode, tapped.end);
+  if (start === null || end === null || end <= start) return null;
+
+  return {
+    word: tapped.word,
+    paragraphId: paragraphIdFromElement(tapped.paragraphEl, partId, `${partId}-p1`),
+    contextSentence: extractContextSentence(englishTextOf(tapped.paragraphEl), tapped.word),
+    anchor: { paragraphIndex, start, end },
+    rect: {
+      top: tapped.rect.top,
+      left: tapped.rect.left,
+      bottom: tapped.rect.bottom,
+      right: tapped.rect.right,
+      width: tapped.rect.width,
+      height: tapped.rect.height,
+    },
+  };
+}
+
 /**
  * Scoped reading-area selection.
  *
@@ -63,16 +108,25 @@ export function useReaderTextSelection({
   partId,
   onSelectText,
   onClearSelection,
+  onTapWord,
+  onTapBlank,
+  isGlossOpen,
 }: UseReaderTextSelectionArgs): void {
   const onSelectTextRef = useRef(onSelectText);
   const onClearSelectionRef = useRef(onClearSelection);
+  const onTapWordRef = useRef(onTapWord);
+  const onTapBlankRef = useRef(onTapBlank);
+  const isGlossOpenRef = useRef(isGlossOpen);
   const partIdRef = useRef(partId);
 
   useEffect(() => {
     onSelectTextRef.current = onSelectText;
     onClearSelectionRef.current = onClearSelection;
+    onTapWordRef.current = onTapWord;
+    onTapBlankRef.current = onTapBlank;
+    isGlossOpenRef.current = isGlossOpen;
     partIdRef.current = partId;
-  }, [onSelectText, onClearSelection, partId]);
+  }, [onSelectText, onClearSelection, onTapWord, onTapBlank, isGlossOpen, partId]);
 
   useEffect(() => {
     const content = contentRef.current;
@@ -83,6 +137,7 @@ export function useReaderTextSelection({
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
     /** True after a successful publish until the user intentionally dismisses. */
     let toolbarArmed = false;
+    let pointerDownAt: { x: number; y: number } | null = null;
 
     const clearSettleTimer = () => {
       if (settleTimer !== null) {
@@ -188,6 +243,7 @@ export function useReaderTextSelection({
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      pointerDownAt = { x: event.clientX, y: event.clientY };
       if (isReaderUiTarget(event.target)) {
         // Keep the captured selection when pressing toolbar actions.
         event.preventDefault();
@@ -239,6 +295,42 @@ export function useReaderTextSelection({
       onClearSelectionRef.current();
     };
 
+    /**
+     * Word taps own the click: a clean tap on an English word starts (or
+     * advances) the inline gloss flow, and a blank tap dismisses an open gloss
+     * or card. Captured on the article so a consumed tap never reaches the
+     * center-tap chrome toggle or the sentence focus toggle below it.
+     */
+    const onArticleClick = (event: MouseEvent) => {
+      if (event.button !== 0) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (isReaderUiTarget(target) || target.closest('a')) return;
+
+      // A live selection means the reader is selecting text, not tapping.
+      const liveSelection = window.getSelection();
+      if (liveSelection && !liveSelection.isCollapsed && liveSelection.toString().trim()) return;
+      if (
+        pointerDownAt &&
+        Math.hypot(event.clientX - pointerDownAt.x, event.clientY - pointerDownAt.y) > TAP_MOVE_SLOP_PX
+      ) {
+        return;
+      }
+
+      const tapped = resolveTappedWord(article, event.clientX, event.clientY);
+      const payload = tapped ? wordTapPayload(tapped, partIdRef.current) : null;
+      if (payload) {
+        event.stopPropagation();
+        onTapWordRef.current?.(payload);
+        return;
+      }
+
+      if (isGlossOpenRef.current?.()) {
+        event.stopPropagation();
+        onTapBlankRef.current?.();
+      }
+    };
+
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('pointerup', onPointerUp, true);
     document.addEventListener('pointercancel', onPointerUp, true);
@@ -246,6 +338,7 @@ export function useReaderTextSelection({
     document.addEventListener('keydown', onKeyDown, true);
     article.addEventListener('contextmenu', onContextMenu);
     article.addEventListener('keyup', onKeyUp);
+    article.addEventListener('click', onArticleClick, true);
 
     return () => {
       clearSettleTimer();
@@ -256,6 +349,7 @@ export function useReaderTextSelection({
       document.removeEventListener('keydown', onKeyDown, true);
       article.removeEventListener('contextmenu', onContextMenu);
       article.removeEventListener('keyup', onKeyUp);
+      article.removeEventListener('click', onArticleClick, true);
     };
   }, [contentRef, partId]);
 }

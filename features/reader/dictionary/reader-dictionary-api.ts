@@ -1,6 +1,6 @@
 'use client';
 
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { type DictionaryEntry, type LookupDictionaryQuery, lookupDictionaryResultSchema } from '@/shared/dictionary';
 
@@ -53,31 +53,6 @@ export async function lookupDictionaryWord(
   }
 }
 
-export function dictionaryLookupQueryOptions(query: {
-  word: string;
-  contextSentence?: string;
-  workId?: string;
-  partId?: string;
-}) {
-  const cleanWord = query.word.trim();
-  const contextSentence = query.contextSentence?.trim() || undefined;
-  return queryOptions({
-    queryKey: dictionaryQueryKey.lookup(cleanWord, query.workId, query.partId, contextSentence),
-    queryFn: ({ signal }) =>
-      lookupDictionaryWord(
-        {
-          word: cleanWord,
-          contextSentence,
-          workId: query.workId,
-          partId: query.partId,
-        },
-        { signal },
-      ),
-    enabled: Boolean(cleanWord),
-    staleTime: 1000 * 60 * 60, // 1 hour client cache
-  });
-}
-
 export function useDictionaryLookupQuery(options: {
   word: string | null;
   contextSentence?: string;
@@ -86,14 +61,20 @@ export function useDictionaryLookupQuery(options: {
   enabled?: boolean;
 }) {
   const cleanWord = options.word?.trim() ?? '';
-  const base = dictionaryLookupQueryOptions({
-    word: cleanWord,
-    contextSentence: options.contextSentence,
-    workId: options.workId,
-    partId: options.partId,
-  });
+  const contextSentence = options.contextSentence?.trim() || undefined;
   return useQuery({
-    ...base,
+    queryKey: dictionaryQueryKey.lookup(cleanWord, options.workId, options.partId, contextSentence),
+    queryFn: ({ signal }) =>
+      lookupDictionaryWord(
+        {
+          word: cleanWord,
+          contextSentence,
+          workId: options.workId,
+          partId: options.partId,
+        },
+        { signal },
+      ),
     enabled: Boolean(options.enabled && cleanWord),
+    staleTime: 1000 * 60 * 60, // 1 hour client cache
   });
 }
