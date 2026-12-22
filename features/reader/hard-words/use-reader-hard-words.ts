@@ -1,10 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 import { partHardWordsQueryOptions } from '@/features/reader/hard-words/reader-hard-words-api';
-import { applyHardWordHighlights } from '@/features/reader/hard-words/reader-hard-words-highlight';
 import {
   type VisibleParagraphRange,
   visibleParagraphRange,
@@ -84,15 +83,6 @@ export function useReaderHardWords({ contentRef, partId, contentVersion, enabled
     ...partHardWordsQueryOptions(partId, range),
     enabled: enabled && Boolean(partId && range),
   });
-
-  useLayoutEffect(() => {
-    const body = contentRef.current?.querySelector('.reading-body') ?? null;
-    if (!enabled || query.isPending || query.isError || query.data?.disabled) {
-      applyHardWordHighlights(body, []);
-      return;
-    }
-    applyHardWordHighlights(body, query.data?.items ?? []);
-  }, [contentRef, enabled, query.data, query.isError, query.isPending]);
 
   return query;
 }

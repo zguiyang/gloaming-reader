@@ -1,7 +1,7 @@
 'use client';
 
 import DOMPurify from 'dompurify';
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo } from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, useMemo } from 'react';
 
 import { AiSettingsCta } from '@/components/ai-settings-cta';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,8 @@ export type ReadingPartViewProps = {
   onSentenceClick?: (index: number) => void;
   inlineGlosses?: readonly InlineGlossSpec[];
   onInlineGlossClick?: (key: string, element: HTMLElement) => void;
+  /** Optional ref to `.reading-body` for imperative overlays (e.g. hard-word marks). */
+  readingBodyRef?: Ref<HTMLDivElement | null>;
   onBilingualRetry?: () => void;
 };
 
@@ -368,6 +370,7 @@ export function ReadingPartView({
   onSentenceClick,
   inlineGlosses,
   onInlineGlossClick,
+  readingBodyRef,
   onBilingualRetry,
 }: ReadingPartViewProps) {
   const { locale } = useLocale();
@@ -510,6 +513,7 @@ export function ReadingPartView({
       ) : null}
 
       <div
+        ref={readingBodyRef}
         // Reading content is English (system UI locale may be zh-CN); lang="en"
         // scopes hyphenation and screen-reader pronunciation to the content.
         lang="en"

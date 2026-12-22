@@ -364,10 +364,14 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     enabled: isAuthenticated && Boolean(reader?.html),
   });
 
-  const hardWordEntries = useMemo(
-    () => dedupeHardWordsByLemma(hardWordsQuery.data?.items ?? []),
-    [hardWordsQuery.data?.items],
-  );
+  const hardWordItems = useMemo(() => {
+    if (hardWordsQuery.data?.disabled) {
+      return [];
+    }
+    return hardWordsQuery.data?.items ?? [];
+  }, [hardWordsQuery.data]);
+
+  const hardWordEntries = useMemo(() => dedupeHardWordsByLemma(hardWordItems), [hardWordItems]);
 
   useReaderListenHighlight({
     contentRef,
@@ -794,19 +798,6 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
     clearSelectionState();
   }
 
-  /** Hard-word markup skips the inline-gloss hop and opens the dictionary card. */
-  function handleTapHardWord(payload: ReaderWordTapPayload) {
-    clearSelectionState();
-    setDictionaryCard({
-      word: payload.word,
-      contextSentence: payload.contextSentence,
-      rect: payload.rect,
-      top: payload.rect.bottom + 8,
-      left: Math.min(Math.max(16, payload.rect.left + payload.rect.width / 2), window.innerWidth - 16),
-    });
-    assist.closeAiSurface();
-  }
-
   /** Blank tap closes the card only — glosses stay until the chapter is left. */
   function handleDismissCard() {
     setDictionaryCard(null);
@@ -1061,6 +1052,7 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
         }}
         inlineGlosses={inlineGlosses}
         onInlineGlossClick={handleInlineGlossClick}
+        hardWordItems={hardWordItems}
         contentRef={contentRef}
         onSelectText={(payload) => {
           setSelection(payload);
@@ -1075,7 +1067,6 @@ function ReaderPageContent({ workId }: ReaderPageProps) {
           setSelectedSentenceIndex(null);
         }}
         onTapWord={handleTapWord}
-        onTapHardWord={handleTapHardWord}
         onDismissCard={handleDismissCard}
         isCardOpen={() => cardOpenRef.current}
         onCenterTap={() => {

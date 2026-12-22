@@ -1,7 +1,11 @@
 'use client';
 
 import type { MouseEvent, ReactNode, Ref, UIEvent } from 'react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+
+import type { HardWordItem } from '@/shared/reader';
+
+import { applyHardWordHighlights } from '@/features/reader/hard-words/reader-hard-words-highlight';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { type BilingualTranslationData, type InlineGlossSpec, ReadingPartView } from '@/features/content';
@@ -26,12 +30,12 @@ type ReaderPartProps = {
   onSentenceClick?: (index: number) => void;
   inlineGlosses?: readonly InlineGlossSpec[];
   onInlineGlossClick?: (key: string, element: HTMLElement) => void;
+  hardWordItems?: readonly HardWordItem[];
   /** Scroll container — parent queries `.reading-body` for listen highlight. */
   contentRef?: Ref<HTMLDivElement | null>;
   onSelectText: (payload: ReaderTextSelectionPayload) => void;
   onClearSelection: () => void;
   onTapWord?: (payload: ReaderWordTapPayload) => void;
-  onTapHardWord?: (payload: ReaderWordTapPayload) => void;
   onDismissCard?: () => void;
   isCardOpen?: () => boolean;
   onCenterTap: () => void;
@@ -63,11 +67,11 @@ export function ReaderPart({
   onSentenceClick,
   inlineGlosses,
   onInlineGlossClick,
+  hardWordItems = [],
   contentRef,
   onSelectText,
   onClearSelection,
   onTapWord,
-  onTapHardWord,
   onDismissCard,
   isCardOpen,
   onCenterTap,
@@ -77,6 +81,11 @@ export function ReaderPart({
   footer,
 }: ReaderPartProps) {
   const localContentRef = useRef<HTMLDivElement | null>(null);
+  const readingBodyRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    applyHardWordHighlights(readingBodyRef.current, hardWordItems);
+  }, [html, inlineGlosses, hardWordItems]);
 
   useReaderTextSelection({
     contentRef: localContentRef,
@@ -84,7 +93,6 @@ export function ReaderPart({
     onSelectText,
     onClearSelection,
     onTapWord,
-    onTapHardWord,
     onDismissCard,
     isCardOpen,
   });
@@ -138,6 +146,7 @@ export function ReaderPart({
         onSentenceClick={onSentenceClick}
         inlineGlosses={inlineGlosses}
         onInlineGlossClick={onInlineGlossClick}
+        readingBodyRef={readingBodyRef}
         onBilingualRetry={onBilingualRetry}
         suppressNativeSelectionChrome
         footer={footer}
